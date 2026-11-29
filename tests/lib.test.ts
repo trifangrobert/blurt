@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanName } from '../src/lib/names.ts';
 import { parseRange } from '../src/lib/range.ts';
-import { fold, matches, slugify } from '../src/lib/slug.ts';
+import { fold, matches, newLinkId, slugify } from '../src/lib/slug.ts';
 import { peaks } from '../src/lib/waveform.ts';
 
 test('slugify', () => {
@@ -10,6 +10,11 @@ test('slugify', () => {
   assert.equal(slugify("Ce faci, măi țărane? Don't"), 'ce-faci-mai-tarane-dont');
   assert.equal(slugify('../../etc'), 'etc');
   assert.equal(slugify('🔥'), 'sound');
+});
+test('link ids are random and safe in a URL', () => {
+  const ids = Array.from({ length: 1000 }, newLinkId);
+  assert.equal(new Set(ids).size, 1000);
+  for (const id of ids) assert.match(id, /^[a-km-np-z2-9]{10}$/);
 });
 test('search folding ignores accents and case', () => assert.ok(fold('Țăran').includes(fold('taran'))));
 test('search finds words in any order', () => {

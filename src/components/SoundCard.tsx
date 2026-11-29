@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
 import { toggleFavorite, useFavorites } from './favorites';
@@ -54,10 +55,10 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     return () => seen.disconnect();
   }, [near]);
   useEffect(() => {
-    if (near && !m4a) load(sound.m4aUrl, `${sound.slug}.m4a`, m4aType()).then(setM4a, () => setNote('Could not load this sound.'));
+    if (near && !m4a) load(sound.m4aUrl, `${slugify(sound.title)}.m4a`, m4aType()).then(setM4a, () => setNote('Could not load this sound.'));
   }, [near, m4a, sound]);
   useEffect(() => {
-    if ((tried || (mac && near)) && !mp4) load(sound.mp4Url, `${sound.slug}.mp4`, 'video/mp4').then(setMp4, () => setNote('Could not load the video.'));
+    if ((tried || (mac && near)) && !mp4) load(sound.mp4Url, `${slugify(sound.title)}.mp4`, 'video/mp4').then(setMp4, () => setNote('Could not load the video.'));
   }, [tried, mac, near, mp4, sound]);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 8000); return () => clearTimeout(t); }, [note]);
 
