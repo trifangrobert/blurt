@@ -5,6 +5,7 @@ import { AdminTabs } from '@/components/Tabs';
 import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
 import { listAll } from '@/lib/catalog';
+import { signInUrl } from '@/lib/next';
 import { circleName } from '@/lib/profiles';
 import { countWaiting } from '@/lib/users';
 
@@ -14,7 +15,8 @@ export const metadata: Metadata = { title: 'Admin sounds', robots: { index: fals
 export default async function AdminSoundsPage() {
   const user = await currentUser();
   // Before loading anything: nobody else gets this data.
-  if (user?.role !== 'admin') redirect('/upload');
+  if (!user) redirect(signInUrl('/admin/sounds'));
+  if (user.role !== 'admin') redirect('/upload');
   return (
     <main>
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />

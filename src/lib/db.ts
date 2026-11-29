@@ -32,6 +32,13 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
 `CREATE INDEX IF NOT EXISTS uploads_user_at ON uploads (user_id, at)`,
 // Names people chose to show publicly. The admin's accounts share the id 'admin'.
 `CREATE TABLE IF NOT EXISTS profiles (id text PRIMARY KEY, public_name text NOT NULL)`,
+`CREATE TABLE IF NOT EXISTS likes (
+  user_id text NOT NULL,
+  sound_id uuid NOT NULL REFERENCES sounds (id) ON DELETE CASCADE,
+  at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, sound_id)
+)`,
+`CREATE INDEX IF NOT EXISTS likes_sound ON likes (sound_id)`,
 ];
 
 async function connect(): Promise<Query> {

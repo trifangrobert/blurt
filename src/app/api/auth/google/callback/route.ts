@@ -4,6 +4,8 @@ import { absolute } from '@/lib/env';
 import { safePicture } from '@/lib/roles';
 
 export async function GET(req: NextRequest) {
+  // They pressed Cancel at Google.
+  if (req.nextUrl.searchParams.get('error') === 'access_denied') return Response.redirect(absolute('/signin'));
   const login = await finishLogin(req.nextUrl.searchParams);
   if (!login) return new Response('Login expired, try again', { status: 400 });
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -21,5 +23,5 @@ export async function GET(req: NextRequest) {
   // The admin recognizes people by this email, because anyone can pick any name.
   if (!user.email || user.email_verified !== true) return new Response('That Google account has no verified email', { status: 403 });
   await signIn({ id: `google:${user.sub}`, name: (user.name || user.email).slice(0, 80), contact: user.email.slice(0, 200), picture: safePicture(user.picture) });
-  return Response.redirect(absolute('/upload'));
+  return Response.redirect(absolute(login.next));
 }

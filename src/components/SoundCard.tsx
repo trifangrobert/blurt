@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
-import { toggleFavorite, useFavorites } from './favorites';
 import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
+import { useLikes } from './Likes';
 import { Waveform } from './Waveform';
 
 // Only one sound plays at a time.
@@ -29,7 +29,7 @@ const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger
 
 /** `full` always shows the fallback options; otherwise they appear after a share attempt. */
 export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void }) {
-  const favorite = useFavorites().includes(sound.id);
+  const likes = useLikes(), liked = likes.liked(sound.id), count = likes.count(sound.id);
   const card = useRef<HTMLLIElement>(null), audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setPlaying] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(full);
   const [m4a, setM4a] = useState<File | null>(null), [mp4, setMp4] = useState<File | null>(null);
@@ -80,6 +80,10 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     playing = el;
     el.play().catch(() => setNote('Could not play this sound.'));
   }
+  async function like() {
+    if (!likes.signedIn) return likes.ask(sound.id);
+    if (!(await likes.toggle(sound.id))) setNote('Could not save your like. Try again.');
+  }
   const failed = (e: unknown, file?: File) => {
     const name = e instanceof DOMException ? e.name : '';
     if (name === 'AbortError') return;
@@ -119,7 +123,7 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
   const clock = `${Math.floor(Math.round(seconds) / 60)}:${String(Math.max(1, Math.round(seconds)) % 60).padStart(2, '0')}`;
 
   return (
-    <li className="card" ref={card}>
+    <li className="card" id={`sound-${sound.id}`} ref={card}>
       <div className="head">
         <div className="titles">
           <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
@@ -127,7 +131,7 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
             ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</button>
             : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>)}
         </div>
-        <button className="heart" aria-label={`Favorite ${sound.title}`} aria-pressed={favorite} onClick={() => toggleFavorite(sound.id)}><HeartIcon on={favorite} /></button>
+        <button className="heart" aria-label={`Like ${sound.title}${count ? `, ${count} ${count === 1 ? 'like' : 'likes'}` : ''}`} aria-pressed={liked} onClick={like}>{count > 0 && <span>{count}</span>}<HeartIcon on={liked} /></button>
       </div>
       <div className="player">
         <button className="play" aria-label={`${isPlaying ? 'Pause' : 'Play'} ${sound.title}`} onClick={togglePlay}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>

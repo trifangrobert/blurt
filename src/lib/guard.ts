@@ -4,7 +4,7 @@ import { canUpload } from './roles';
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 /** Every write goes through here: same site, signed in, and the needed role. */
-export async function guard(req: Request, need: 'signed-in' | 'uploader' | 'admin'): Promise<User | Response> {
+export async function guard(req: Request, need: 'member' | 'uploader' | 'admin'): Promise<User | Response> {
   if (!sameOrigin(req)) return fail('Forbidden', 403);
   const user = await currentUser();
   if (!user) return fail('Sign in first', 401);

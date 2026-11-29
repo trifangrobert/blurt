@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Mark } from '@/components/icons';
+import { BackIcon, Mark } from '@/components/icons';
+import { Likes } from '@/components/Likes';
 import { SoundCard } from '@/components/SoundCard';
 import { absolute } from '@/lib/env';
 import { findSound } from '@/lib/catalog';
+import { likeState } from '@/lib/likeState';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug: string }> };
@@ -29,5 +31,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SoundPage({ params }: Props) {
   const s = await findSound((await params).slug);
   if (!s) notFound();
-  return <main><header className="brand"><Mark /><Link href="/" className="wordmark">Blurt</Link></header><ul className="list"><SoundCard sound={s} full /></ul><p className="back"><Link href="/">More sounds</Link></p></main>;
+  return <main><Link href="/" className="to-home"><BackIcon />All sounds</Link><header className="brand"><Mark /><Link href="/" className="wordmark">Blurt</Link></header><Likes state={await likeState()}><ul className="list"><SoundCard sound={s} full /></ul></Likes></main>;
 }
