@@ -1,3 +1,4 @@
+import { changed } from '@/lib/catalog';
 import { guard } from '@/lib/guard';
 import { deleteSoundsOf } from '@/lib/sounds';
 import { removePerson, setStatus } from '@/lib/users';
@@ -20,5 +21,6 @@ export async function DELETE(req: Request, context: Context) {
   // Remove the person first, so nothing new can be added meanwhile.
   if (!(await removePerson(id))) return missing();
   if (new URL(req.url).searchParams.get('sounds') === 'delete') await deleteSoundsOf(id);
+  changed(); // Their public name is gone too.
   return new Response(null, { status: 204 });
 }

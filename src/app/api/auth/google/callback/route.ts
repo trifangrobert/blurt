@@ -21,5 +21,5 @@ export async function GET(req: NextRequest) {
   // The admin recognizes people by this email, because anyone can pick any name.
   if (!user.email || user.email_verified !== true) return new Response('That Google account has no verified email', { status: 403 });
   await signIn({ id: `google:${user.sub}`, name: (user.name || user.email).slice(0, 80), contact: user.email.slice(0, 200), picture: safePicture(user.picture) });
-  return Response.redirect(absolute('/admin'));
+  return Response.redirect(absolute('/upload'));
 }

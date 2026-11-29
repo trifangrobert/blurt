@@ -11,7 +11,7 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
   const favorites = useFavorites();
   useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   const needle = fold(query.trim());
-  const shown = sounds.filter((s) => (!onlyFavorites || favorites.includes(s.id)) && fold(s.title).includes(needle));
+  const shown = sounds.filter((s) => (!onlyFavorites || favorites.includes(s.id)) && fold(`${s.title} ${s.author ?? ''}`).includes(needle));
   return (
     <>
       <div className="tools">

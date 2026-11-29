@@ -20,12 +20,14 @@ export async function requestAccess(a: Account): Promise<boolean> {
 export const listPeople = () => q<Person>(
   `SELECT u.id, u.name, u.contact, u.picture, u.status, (SELECT count(*)::int FROM sounds s WHERE s.uploader_id = u.id) AS sounds
    FROM users u ORDER BY (u.status = 'pending') DESC, u.requested_at DESC`);
+export const countWaiting = async () => (await q<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE status = 'pending'`))[0].n;
 export async function setStatus(id: string, status: Status): Promise<boolean> {
   return (await q('UPDATE users SET status = $2 WHERE id = $1 RETURNING id', [id, status])).length > 0;
 }
 export async function removePerson(id: string): Promise<boolean> {
   const removed = (await q('DELETE FROM users WHERE id = $1 RETURNING id', [id])).length > 0;
   await q('DELETE FROM uploads WHERE user_id = $1', [id]);
+  await q('DELETE FROM profiles WHERE id = $1', [id]);
   return removed;
 }
 /** Counts this attempt. False when the person is over the daily limit. */

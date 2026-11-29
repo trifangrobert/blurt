@@ -17,5 +17,5 @@ export async function GET(req: NextRequest) {
   if (!userRes.ok || typeof user.id !== 'number' || !user.login) return new Response('GitHub login failed', { status: 502 });
   // Numeric ID, because usernames can be renamed and reused.
   await signIn({ id: `github:${user.id}`, name: (user.name || user.login).slice(0, 80), contact: `${user.login} on GitHub`, picture: safePicture(user.avatar_url) });
-  return Response.redirect(absolute('/admin'));
+  return Response.redirect(absolute('/upload'));
 }

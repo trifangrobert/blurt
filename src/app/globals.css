@@ -39,6 +39,9 @@ h1, .wordmark { margin: 0; font: 500 32px/1.1 var(--serif); letter-spacing: -.02
 .card, .panel { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .card { padding: 16px 16px 14px; }
 .head { display: flex; align-items: flex-start; gap: 8px; }
+.titles { flex: 1; min-width: 0; }
+.author { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.author span { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); color: var(--text); font-size: 11px; text-transform: uppercase; }
 h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; } h2 a { text-decoration: none; }
 .heart { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
 .heart[aria-pressed=true] { color: var(--clay); }
@@ -88,6 +91,10 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .avatar { display: grid; place-items: center; background: var(--sunken); color: var(--muted); } .choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .choices .btn { flex: 1 1 auto; }
 .foot { display: flex; justify-content: center; gap: 24px; margin-top: 36px; font-size: 14px; color: var(--muted); } .foot a { padding: 12px 4px; }
 .prose h2 { padding-top: 14px; } .prose p { color: var(--muted); }
+.topbar { display: flex; justify-content: space-between; align-items: center; }
+.to-admin { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); text-decoration: none; }
+.badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sign-out { margin-top: 32px; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
