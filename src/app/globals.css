@@ -96,7 +96,10 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .topbar { display: flex; justify-content: space-between; align-items: center; }
 .to-admin { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); text-decoration: none; }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
-.sign-out { margin-top: 32px; }
+.top-links { display: flex; align-items: center; gap: 12px; }
+.to-profile { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -4px; text-decoration: none; }
+.brand .to-profile { margin-left: 4px; }
+.to-profile span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); text-transform: uppercase; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
