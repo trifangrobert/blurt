@@ -5,7 +5,7 @@ import { AccountHeader } from '@/components/AccountHeader';
 import { SignIn } from '@/components/SignIn';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser } from '@/lib/auth';
-import { circleName } from '@/lib/profiles';
+import { circleName, publicName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,7 @@ export default async function UploadPage() {
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} request={user.request} />}
-      {user && canUpload(user.role) && <UploadForm />}
+      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} />}
     </main>
   );
 }
