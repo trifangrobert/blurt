@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { changed, COLS } from './catalog';
-import { convert } from './convert';
+import { convert, remake } from './convert';
 import type { Crop } from './crop';
 import { q } from './db';
 import type { Step } from './limits';
 import { newLinkId, slugify } from './slug';
-import { putPrivate, putPublic, removePrivate, removePublic } from './storage';
+import { putPrivate, putPublic, readPrivate, removePrivate, removePublic } from './storage';
 import type { Sound } from './types';
 
 /** The caller must refresh the list with changed() from a place that allows it. */
@@ -36,6 +36,31 @@ export async function addSound(title: string, original: Buffer, crop: Crop | nul
     await Promise.allSettled([removePublic(urls), originalKey ? removePrivate(originalKey) : null]);
     throw e;
   }
+}
+
+/** Null when there is no such sound, or it is not theirs. */
+export async function titleOf(id: string, owner: string | null): Promise<string | null> {
+  return (await q<{ title: string }>('SELECT title FROM sounds WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2)', [id, owner]))[0]?.title ?? null;
+}
+/** Draws a new card and video. The audio and the link stay, so earlier messages keep working. */
+export async function renameSound(id: string, owner: string | null, title: string): Promise<boolean> {
+  const [old] = await q<{ mp4: string; image: string; original: string }>(
+    'SELECT mp4_url AS mp4, image_url AS image, original_key AS original FROM sounds WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2)', [id, owner]);
+  if (!old) return false;
+  const out = await remake(await readPrivate(old.original), title);
+  // A new folder every time: the old files are removed, and must never be these.
+  const folder = `sounds/${id}/${randomUUID().slice(0, 13)}`, name = slugify(title), urls: string[] = [];
+  let saved = false;
+  try {
+    urls.push(await putPublic(`${folder}/${name}.mp4`, out.mp4, 'video/mp4'));
+    urls.push(await putPublic(`${folder}/${name}.jpg`, out.image, 'image/jpeg'));
+    // Only if nobody renamed or deleted it meanwhile.
+    saved = (await q('UPDATE sounds SET title = $3, mp4_url = $4, image_url = $5 WHERE id = $1 AND mp4_url = $2 AND ($6::text IS NULL OR uploader_id = $6) RETURNING id', [id, old.mp4, title, urls[0], urls[1], owner])).length > 0;
+  } finally {
+    const gone = await Promise.allSettled([removePublic(saved ? [old.mp4, old.image] : urls)]);
+    for (const r of gone) if (r.status === 'rejected') console.error('file cleanup failed for', id, r.reason);
+  }
+  return saved;
 }
 
 /** With an owner, deletes only if the sound is theirs. */

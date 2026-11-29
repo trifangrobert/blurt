@@ -5,6 +5,7 @@ import { parseCrop } from '@/lib/crop';
 import { guard } from '@/lib/guard';
 import { MAX_BYTES } from '@/lib/limits';
 import { addSound } from '@/lib/sounds';
+import { BAD_TITLE, cleanTitle } from '@/lib/title';
 import { DAILY_UPLOADS, takeUploadSlot } from '@/lib/users';
 
 export const runtime = 'nodejs';
@@ -22,12 +23,12 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const file = form?.get('file'), rawTitle = form?.get('title');
   if (!(file instanceof File) || typeof rawTitle !== 'string') return fail('Choose a file and a title.', 400);
-  const title = rawTitle.replace(/\s+/g, ' ').trim();
-  if (!title || title.length > 80) return fail('Titles must be 1 to 80 characters.', 400);
+  const title = cleanTitle(rawTitle);
+  if (!title) return fail(BAD_TITLE, 400);
   if (!file.size || file.size > MAX_BYTES) return fail('Files can be at most 4 MB.', 413);
   const crop = parseCrop(form!.get('start'), form!.get('end'));
   if (crop === 'invalid') return fail('Choose between 0.2 and 30 seconds to keep.', 400);
-  if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
+  if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add or rename ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
   const original = Buffer.from(await file.arrayBuffer());
 
   // One JSON object per line: {step} while working, then {sound} or {error}.

@@ -7,6 +7,7 @@ const config: NextConfig = {
   serverExternalPackages: ['ffmpeg-static', '@electric-sql/pglite'],
   outputFileTracingIncludes: {
     '/api/admin/sounds': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
+    '/api/admin/rename': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
   },
   outputFileTracingExcludes: { '/*': ['./data/**/*', './.local/**/*', './.pixi/**/*', './phone-test/**/*'] },
   allowedDevOrigins: process.env.DEV_ORIGIN ? [process.env.DEV_ORIGIN] : [],

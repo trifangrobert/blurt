@@ -6,6 +6,7 @@ import { cleanName } from '../src/lib/names.ts';
 import { safeNext } from '../src/lib/next.ts';
 import { parseRange } from '../src/lib/range.ts';
 import { fold, matches, newLinkId, slugify } from '../src/lib/slug.ts';
+import { cleanTitle } from '../src/lib/title.ts';
 import { peaks } from '../src/lib/waveform.ts';
 
 test('slugify', () => {
@@ -73,4 +74,8 @@ test('crops from an upload are checked', () => {
   assert.deepEqual(parseCrop('1.5', '31.5'), { start: 1.5, end: 31.5 });
   assert.deepEqual(parseCrop('0.1', '30.4'), { start: 0.1, end: 30.4 });
   for (const [a, b] of [['0', '31'], ['5', '5'], ['5', '4'], ['-1', '3'], ['0', null], [null, '3'], ['a', '3'], ['0', 'Infinity'], ['0', '1e1'], ['0', '0.1'], ['0:end=9', '3'], ['0', '3,volume=9'], ['', '']]) assert.equal(parseCrop(a, b), 'invalid', `${a} ${b}`);
+});
+test('titles', () => {
+  assert.equal(cleanTitle('  Wrong \n house '), 'Wrong house');
+  for (const bad of ['', '   ', 'x'.repeat(81), 5, null, undefined]) assert.equal(cleanTitle(bad), null);
 });
