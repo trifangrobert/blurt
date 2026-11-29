@@ -2,10 +2,12 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LikeState } from '@/lib/likes';
+import type { Kind, Stats } from '@/lib/stats';
+import { count as send } from './count';
 
 // Hearts saved on this device before likes needed an account.
 const OLD = 'blurt.favorites', WANTED = 'blurt.wanted', WANTED_FOR = 15 * 60_000;
-type Api = { signedIn: boolean; liked: (id: string) => boolean; count: (id: string) => number; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
+type Api = { signedIn: boolean; liked: (id: string) => boolean; count: (id: string) => number; stats: (id: string) => Stats; heard: (id: string, kind: Kind) => void; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
 const Context = createContext<Api | null>(null);
 export const useLikes = () => useContext(Context)!;
 
@@ -16,9 +18,12 @@ export function Likes({ state, children }: { state: LikeState; children: ReactNo
   const router = useRouter(), path = usePathname();
   // Taps not yet part of what the server sent.
   const [taps, setTaps] = useState<Record<string, boolean>>({});
+  // Counted here since the server sent its numbers.
+  const [extra, setExtra] = useState<Record<string, Stats>>({});
   const busy = useRef(new Set<string>()), dialog = useRef<HTMLDialogElement>(null), wanted = useRef<string | undefined>(undefined);
 
   useEffect(() => setTaps((t) => Object.fromEntries(Object.entries(t).filter(([id]) => busy.current.has(id)))), [state]);
+  useEffect(() => setExtra({}), [state]);
 
   // After signing in: add the sound whose heart was tapped, and this device's old hearts.
   useEffect(() => {
@@ -51,11 +56,16 @@ export function Likes({ state, children }: { state: LikeState; children: ReactNo
     if (res?.status === 401) { ask(id); return true; }
     return false;
   }
+  const stats = (id: string): Stats => ({ plays: (state.stats[id]?.plays ?? 0) + (extra[id]?.plays ?? 0), shares: (state.stats[id]?.shares ?? 0) + (extra[id]?.shares ?? 0) });
+  async function heard(id: string, kind: Kind) {
+    if (!(await send(id, kind))) return;
+    setExtra((x) => ({ ...x, [id]: { plays: (x[id]?.plays ?? 0) + Number(kind === 'play'), shares: (x[id]?.shares ?? 0) + Number(kind === 'share') } }));
+  }
   function ask(id?: string) { wanted.current = id; dialog.current?.showModal(); }
   function go() { if (wanted.current) try { localStorage.setItem(WANTED, JSON.stringify({ id: wanted.current, at: Date.now() })); } catch {} }
   const next = encodeURIComponent(path);
   return (
-    <Context value={{ signedIn: state.signedIn, liked, count, toggle, ask }}>
+    <Context value={{ signedIn: state.signedIn, liked, count, stats, heard, toggle, ask }}>
       {children}
       <dialog ref={dialog} className="ask" aria-labelledby="ask-title" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div>

@@ -39,6 +39,14 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
   PRIMARY KEY (user_id, sound_id)
 )`,
 `CREATE INDEX IF NOT EXISTS likes_sound ON likes (sound_id)`,
+// Totals per sound and day. Nothing about who.
+`CREATE TABLE IF NOT EXISTS counts (
+  sound_id uuid NOT NULL REFERENCES sounds (id) ON DELETE CASCADE,
+  day date NOT NULL,
+  plays integer NOT NULL,
+  shares integer NOT NULL,
+  PRIMARY KEY (sound_id, day)
+)`,
 ];
 
 async function connect(): Promise<Query> {

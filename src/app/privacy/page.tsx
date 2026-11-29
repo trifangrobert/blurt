@@ -9,7 +9,7 @@ export default function Privacy() {
     <main className="prose">
       <Link href="/" className="to-home"><BackIcon />All sounds</Link>
       <h1>Privacy</h1>
-      <p>You can listen to and share sounds without an account.</p>
+      <p>You can listen to and share sounds without an account. Blurt counts how often each sound is played and shared each day, but not by whom. The server keeps your IP address in memory only, to limit abuse.</p>
       <h2>If you sign in with Google</h2>
       <p>Blurt keeps you signed in with a cookie for up to 14 days. The cookie holds your account ID, name, picture link and email.</p>
       <p>Sounds you like are saved with your account ID, so you see them on all your devices. Everyone sees how many likes a sound has, but not who liked it. You can delete your likes in your profile.</p>
