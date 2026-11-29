@@ -1,0 +1,138 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import type { Sound } from '@/lib/types';
+import { AppIcon, type App } from './AppIcon';
+import { toggleFavorite, useFavorites } from './favorites';
+import { HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
+import { Waveform } from './Waveform';
+
+// Only one sound plays at a time.
+let playing: HTMLAudioElement | null = null;
+
+async function load(url: string, name: string, type: string): Promise<File> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(String(res.status));
+  return new File([await res.blob()], name, { type });
+}
+// Chromium refuses to share .m4a as audio/mp4 although canShare() says yes.
+// iPhone browsers are WebKit, have no userAgentData, and were tested with audio/mp4.
+const m4aType = () => ('userAgentData' in navigator ? 'audio/x-m4a' : 'audio/mp4');
+function download(file: File) {
+  const a = document.createElement('a'), url = URL.createObjectURL(file);
+  a.href = url; a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
+
+/** `full` always shows the fallback options; otherwise they appear after a share attempt. */
+export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolean }) {
+  const favorite = useFavorites().includes(sound.id);
+  const card = useRef<HTMLLIElement>(null), audio = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setPlaying] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(full);
+  const [m4a, setM4a] = useState<File | null>(null), [mp4, setMp4] = useState<File | null>(null);
+  const [apple, setApple] = useState(true), [mac, setMac] = useState(false), [near, setNear] = useState(false);
+
+  useEffect(() => {
+    setApple(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
+    // iPads also say Macintosh, but have a touch screen.
+    setMac(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2);
+  }, []);
+
+  // Files must be in memory before the tap: waiting on the network inside the
+  // tap handler can make Safari refuse to share.
+  useEffect(() => {
+    const el = card.current;
+    if (!el || near) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      setNear(true);
+    }, { rootMargin: '300px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [near]);
+  useEffect(() => {
+    if (near && !m4a) load(sound.m4aUrl, `${sound.slug}.m4a`, m4aType()).then(setM4a, () => setNote('Could not load this sound.'));
+  }, [near, m4a, sound]);
+  useEffect(() => {
+    if ((tried || (mac && near)) && !mp4) load(sound.mp4Url, `${sound.slug}.mp4`, 'video/mp4').then(setMp4, () => setNote('Could not load the video.'));
+  }, [tried, mac, near, mp4, sound]);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 8000); return () => clearTimeout(t); }, [note]);
+
+  function togglePlay() {
+    const el = audio.current!;
+    if (!el.paused) { el.pause(); return; }
+    if (playing && playing !== el) playing.pause();
+    playing = el;
+    el.play().catch(() => setNote('Could not play this sound.'));
+  }
+  const failed = (e: unknown, file?: File) => {
+    const name = e instanceof DOMException ? e.name : '';
+    if (name === 'AbortError') return;
+    if (name === 'InvalidStateError') return setNote('A share is already open.');
+    if (file) { download(file); return setNote('This browser would not share it, so it was downloaded.'); }
+    setNote('Sharing failed. Try again.');
+  };
+  // Files are shared alone: WhatsApp gets stuck on audio with text attached.
+  function shareFile(file: File | null) {
+    if (!file) return setNote('Still loading, try again.');
+    const data = { files: [file] };
+    if (navigator.canShare?.(data)) navigator.share(data).catch((e) => failed(e, file));
+    else { download(file); setNote('Downloaded: this browser cannot share files.'); }
+  }
+  const link = () => `${location.origin}/s/${sound.slug}`;
+  function copy() { navigator.clipboard?.writeText(link()).then(() => setNote('Link copied.'), () => setNote(link())) ?? setNote(link()); }
+  function shareLink() { if (navigator.share) navigator.share({ url: link() }).catch((e) => failed(e)); else copy(); }
+
+  // A page cannot open a chosen app with a file: it can only open the share
+  // panel. So each button sends that app's best format and says what to pick.
+  // WhatsApp on Mac shows audio as a document and is not in the share panel, so
+  // Macs send video, to be copied and pasted.
+  function sendTo(app: App) {
+    const name = NAMES[app];
+    setTried(true);
+    if (app === 'imessage') {
+      if (apple && typeof navigator.share === 'function') setNote('Now choose Messages.');
+      return shareLink();
+    }
+    const file = mac ? mp4 : m4a;
+    if (file && navigator.canShare?.({ files: [file] })) setNote(mac ? `Choose Copy, then paste into ${name}.` : `Now choose ${name}.`);
+    shareFile(file);
+  }
+  const apps: App[] = apple ? ['whatsapp', 'messenger', 'imessage'] : ['whatsapp', 'messenger'];
+
+  const seconds = sound.durationMs / 1000;
+  const clock = `${Math.floor(Math.round(seconds) / 60)}:${String(Math.max(1, Math.round(seconds)) % 60).padStart(2, '0')}`;
+
+  return (
+    <li className="card" ref={card}>
+      <div className="head">
+        <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
+        <button className="heart" aria-label={`Favorite ${sound.title}`} aria-pressed={favorite} onClick={() => toggleFavorite(sound.id)}><HeartIcon on={favorite} /></button>
+      </div>
+      <div className="player">
+        <button className="play" aria-label={`${isPlaying ? 'Pause' : 'Play'} ${sound.title}`} onClick={togglePlay}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
+        <Waveform file={m4a} audio={audio} duration={seconds} title={sound.title} />
+        <span className="time">{clock}</span>
+        <audio ref={audio} src={sound.m4aUrl} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      </div>
+      <div className="shares" role="group" aria-label={`Share ${sound.title}`}>
+        {apps.map((app) => (
+          <button key={app} className="app" aria-label={`Share to ${NAMES[app]}`} onClick={() => sendTo(app)}>
+            <span className={`tile ${app}`}><AppIcon app={app} /></span>{NAMES[app]}
+          </button>
+        ))}
+        {!apple && <button className="app" aria-label="Share link" onClick={() => { setTried(true); shareLink(); }}><span className="tile"><LinkIcon /></span>Link</button>}
+      </div>
+      <p className="note" role="status">{note}</p>
+      {tried && <div className="fallback">
+        <span>Didn’t work?</span>
+        <button disabled={!m4a} onClick={() => m4a && download(m4a)}>Save audio</button>
+        <button disabled={!mp4} onClick={() => mp4 && download(mp4)}>Save video</button>
+        <button onClick={copy}>Copy link</button>
+      </div>}
+    </li>
+  );
+}

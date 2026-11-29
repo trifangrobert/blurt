@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  --bg: #faf9f5; --surface: #fff; --sunken: #f0eee6; --line: #e8e6dc; --text: #141413; --muted: #6b6a64; --bar: #d5d2c6;
+  --clay: #d97757; --shadow: 0 1px 2px rgb(20 20 19 / .04), 0 6px 20px rgb(20 20 19 / .05);
+  --serif: ui-serif, 'New York', Georgia, 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #262624; --surface: #30302e; --sunken: #1f1e1d; --line: #3e3e3a; --text: #faf9f5; --muted: #b0aea5; --bar: #56554f; --shadow: none; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+main { max-width: 600px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+a { color: inherit; }
+
+.brand { display: flex; align-items: center; gap: 4px; margin: 4px 0 18px; }
+.mark { width: 38px; height: 38px; margin-left: -6px; fill: var(--clay); }
+h1, .wordmark { margin: 0; font: 500 32px/1.1 var(--serif); letter-spacing: -.02em; text-decoration: none; } h1 a { text-decoration: none; }
+
+.tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 0 12px; margin-top: calc(-8px - env(safe-area-inset-top)); background: var(--bg); }
+.search { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 46px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
+.search:focus-within { border-color: var(--clay); }
+.search input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; color: var(--text); }
+::placeholder { color: var(--muted); opacity: 1; }
+.segments { display: flex; padding: 3px; border-radius: 14px; background: var(--sunken); }
+.segments button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: var(--muted); font-size: 15px; }
+.segments button[aria-pressed=true] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
+
+.list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+.card, .panel { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.card { padding: 16px 16px 14px; }
+.head { display: flex; align-items: flex-start; gap: 8px; }
+h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; } h2 a { text-decoration: none; }
+.heart { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.heart[aria-pressed=true] { color: var(--clay); }
+
+.player { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--sunken); }
+.play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--clay); color: #fff; transition: transform .12s; }
+.play:active, .app:active .tile { transform: scale(.93); }
+.wave { position: relative; flex: 1; min-width: 0; height: 44px; }
+.wave:focus-within { outline: 2px solid var(--clay); outline-offset: 4px; border-radius: 6px; }
+.bars { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; }
+.bars i { width: 2px; border-radius: 2px; background: var(--bar); transition: height .3s; } .bars.done i { background: var(--clay); }
+@media (min-width: 440px) { .bars i { width: 3px; } }
+.wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y; }
+.time { flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.shares { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 12px; }
+.app { display: grid; justify-items: center; gap: 6px; padding: 6px 0 4px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 13px; }
+.tile { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: var(--sunken); color: var(--text); transition: transform .12s; }
+.tile.whatsapp { background: #25d366; } .tile.messenger { background: #0866ff; }
+/* This logo already includes its square, so it fills the tile. */
+.tile.imessage { background: #fff; overflow: hidden; }
+.logo { width: 29px; height: 29px; fill: #fff; } .imessage .logo { width: 50px; height: 50px; fill: #34da50; }
+.note { margin: 8px 0 0; text-align: center; font-size: 15px; } .note:empty { display: none; }
+.fallback { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 14px; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.fallback span { flex-basis: 100%; text-align: center; }
+.fallback button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--clay); text-underline-offset: 4px; }
+.fallback button:disabled { opacity: .45; }
+.empty, .back { margin: 32px 0; text-align: center; color: var(--muted); }
+
+.panel { display: grid; gap: 16px; padding: 18px; margin-bottom: 16px; } .panel form { display: grid; gap: 16px; }
+.panel label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; } .panel p { margin: 0; min-height: 1.4em; }
+.panel input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; }
+.btn.primary { border-color: transparent; background: var(--text); color: var(--bg); } .btn:disabled { opacity: .5; }
+.row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

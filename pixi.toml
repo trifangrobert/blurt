@@ -1,0 +1,17 @@
+[workspace]
+name = "blurt"
+version = "0.1.0"
+channels = ["conda-forge"]
+platforms = ["osx-arm64"]
+
+[tasks]
+install = "npm install"
+dev = "npm run dev"
+build = "npm run build"
+start = "npm run start -- -H 127.0.0.1 -p 3000"
+typecheck = "npm run typecheck"
+test = "npm test"
+
+[dependencies]
+nodejs = "24.*"
+ffmpeg = ">=9.1.0,<10"
