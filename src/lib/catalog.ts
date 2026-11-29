@@ -7,20 +7,25 @@ import type { Sound } from './types';
 
 export const COLS = `id, slug, title, duration_ms AS "durationMs", m4a_url AS "m4aUrl", mp4_url AS "mp4Url", image_url AS "imageUrl"`;
 
+// $1 is the admin's accounts.
+const JOIN_NAME = `LEFT JOIN profiles p ON p.id = CASE WHEN s.uploader_id IS NULL OR s.uploader_id = ANY($1::text[]) THEN 'admin' ELSE s.uploader_id END`;
+
 export const listSounds = unstable_cache(
   // Only the chosen public name leaves the database, never account details.
   // Sounds from before roles existed have no uploader and belong to the admin.
-  () => q<Sound>(`SELECT ${COLS.replace('id,', 's.id,')}, p.public_name AS author FROM sounds s
-    LEFT JOIN profiles p ON p.id = CASE WHEN s.uploader_id IS NULL OR s.uploader_id = ANY($1::text[]) THEN 'admin' ELSE s.uploader_id END
+  () => q<Sound>(`SELECT ${COLS.replace('id,', 's.id,')}, p.public_name AS author FROM sounds s ${JOIN_NAME}
     ORDER BY s.created_at DESC, s.id`, [adminAccounts()]), ['sounds-with-author'], { tags: ['sounds'], revalidate: 3600 },
 );
 export const findSound = async (slug: string) => (await listSounds()).find((s) => s.slug === slug) ?? null;
 export const changed = () => revalidateTag('sounds', { expire: 0 });
 
-export type Managed = { id: string; title: string; by: string };
-const MANAGED = 'SELECT id, title, uploaded_by AS by FROM sounds', NEWEST = 'ORDER BY created_at DESC, id';
+export type Managed = { id: string; title: string };
+export type AdminSound = Managed & { slug: string; m4aUrl: string; by: string; author: string | null };
+const MANAGED = 'SELECT id, title FROM sounds', NEWEST = 'ORDER BY created_at DESC, id';
 /** Admin only. Not cached and never public. */
-export const listAll = () => q<Managed>(`${MANAGED} ${NEWEST}`);
+export const listAll = () => q<AdminSound>(
+  `SELECT s.id, s.title, s.slug, s.m4a_url AS "m4aUrl", s.uploaded_by AS by, p.public_name AS author FROM sounds s ${JOIN_NAME}
+   ORDER BY s.created_at DESC, s.id`, [adminAccounts()]);
 /** One person's sounds. The admin's cover both logins and sounds from before roles existed. */
 export const listOwn = (u: User) => u.role === 'admin'
   ? q<Managed>(`${MANAGED} WHERE uploader_id IS NULL OR uploader_id = ANY($1::text[]) ${NEWEST}`, [adminAccounts()])
