@@ -17,6 +17,7 @@ a { color: inherit; }
 
 .brand { display: flex; align-items: center; gap: 4px; margin: 4px 0 18px; }
 .mark { width: 38px; height: 38px; margin-left: -6px; fill: var(--clay); }
+.to-upload { gap: 8px; margin-left: auto; } .to-upload svg { width: 18px; height: 18px; }
 h1, .wordmark { margin: 0; font: 500 32px/1.1 var(--serif); letter-spacing: -.02em; text-decoration: none; } h1 a { text-decoration: none; }
 
 .tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 0 12px; margin-top: calc(-8px - env(safe-area-inset-top)); background: var(--bg); }
@@ -85,6 +86,7 @@ h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var
 @keyframes sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .panel p[role=status]:empty { display: none; }
 input[aria-invalid=true] { border-color: var(--clay); }
+.steps { display: grid; gap: 6px; margin: 0; padding-left: 22px; } .lead { font: 500 20px/1.25 var(--serif); }
 .section { margin: 32px 0 10px; padding: 0; font-size: 24px; } .hint { color: var(--muted); font-size: 15px; } .panel .hint { min-height: 0; }
 .row small, .who small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .person { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; } .person img, .avatar { width: 44px; height: 44px; border-radius: 50%; }

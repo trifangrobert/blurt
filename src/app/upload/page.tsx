@@ -21,6 +21,13 @@ export default async function UploadPage() {
       <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} />
       {!user && (
         <div className="panel">
+          <p className="lead">Want to add sounds?</p>
+          <ol className="steps">
+            <li>Sign in with Google.</li>
+            <li>Request access.</li>
+            <li>Once the admin approves you, come back here to upload.</li>
+          </ol>
+          <p className="hint">The admin will see your name, picture and email. You don’t need an account to listen or share.</p>
           {process.env.GOOGLE_CLIENT_ID ? <a className="btn primary" href="/api/auth/google">Sign in with Google</a> : <p>Sign-in is not set up.</p>}
           {devLoginEnabled() && (
             <form method="post" action="/api/auth/dev">
@@ -28,7 +35,7 @@ export default async function UploadPage() {
               <button className="btn primary">Sign in</button>
             </form>
           )}
-          <p className="hint">You only need to sign in to add sounds. <Link href="/privacy">Privacy</Link></p>
+          <p className="hint"><Link href="/privacy">Privacy</Link></p>
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} role={user.role} />}
