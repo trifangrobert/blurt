@@ -10,9 +10,9 @@ export default function Privacy() {
       <Link href="/" className="to-home"><BackIcon />All sounds</Link>
       <h1>Privacy</h1>
       <p>You can listen to and share sounds without an account. Favorites stay in your browser.</p>
-      <h2>If you sign in</h2>
-      <p>Blurt keeps you signed in with a cookie for up to 14 days. The cookie holds your account ID, name, picture link, and email (Google) or username (GitHub).</p>
-      <p>If you request access to add sounds, those details are also saved so the admin can recognize you. Only the admin sees them. Blurt cannot read your mail, files or code.</p>
+      <h2>If you sign in with Google</h2>
+      <p>Blurt keeps you signed in with a cookie for up to 14 days. The cookie holds your account ID, name, picture link and email.</p>
+      <p>If you request access to add sounds, those details are also saved so the admin can recognize you. Only the admin sees them. Blurt cannot read your mail or files.</p>
       <h2>If you add sounds</h2>
       <p>Sounds and their titles are public. Your name is shown on them only if you choose a public name, which you can change or hide at any time. The file you uploaded is stored privately, together with your name and account ID. The times of recent uploads are used for a daily limit; they are cleared as newer uploads come in.</p>
       <h2>Removal</h2>

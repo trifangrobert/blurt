@@ -4,7 +4,7 @@ import { absolute } from '@/lib/env';
 import { safePicture } from '@/lib/roles';
 
 export async function GET(req: NextRequest) {
-  const login = await finishLogin('google', req.nextUrl.searchParams);
+  const login = await finishLogin(req.nextUrl.searchParams);
   if (!login) return new Response('Login expired, try again', { status: 400 });
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', cache: 'no-store', headers: { Accept: 'application/json' },
