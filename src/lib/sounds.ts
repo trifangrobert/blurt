@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { changed, COLS } from './catalog';
 import { convert } from './convert';
 import { q } from './db';
+import type { Step } from './limits';
 import { slugify } from './slug';
 import { putPrivate, putPublic, removePrivate, removePublic } from './storage';
 import type { Sound } from './types';
@@ -14,8 +15,10 @@ async function freeSlug(title: string): Promise<string> {
   return slug;
 }
 
-export async function addSound(title: string, original: Buffer, uploadedBy: string): Promise<Sound> {
-  const out = await convert(original, title);
+/** The caller must refresh the list with changed() from a place that allows it. */
+export async function addSound(title: string, original: Buffer, uploadedBy: string, onStep: (s: Step) => void = () => {}): Promise<Sound> {
+  const out = await convert(original, title, onStep);
+  onStep('saving');
   const id = randomUUID(), slug = await freeSlug(title);
   const urls: string[] = [];
   let originalKey: string | null = null;
@@ -35,7 +38,6 @@ export async function addSound(title: string, original: Buffer, uploadedBy: stri
       `INSERT INTO sounds (id, slug, title, duration_ms, m4a_url, mp4_url, image_url, original_key, uploaded_by)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${COLS}`,
       [id, slug, title, out.durationMs, m4aUrl, mp4Url, imageUrl, originalKey, uploadedBy]);
-    changed();
     return row;
   } catch (e) {
     await Promise.allSettled([removePublic(urls), originalKey ? removePrivate(originalKey) : null]);

@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import { CARD, renderCard } from './card';
+import { MAX_SECONDS, TOO_LONG, type Step } from './limits';
 import { peaks } from './waveform';
 
-export const MAX_SECONDS = 30;
 export class BadAudio extends Error {}
 
 const RATE = 44_100, CHANNELS = 2, BYTES_PER_SECOND = RATE * CHANNELS * 2;
@@ -32,10 +32,11 @@ function ffmpeg(args: string[], timeoutMs: number): Promise<void> {
 
 export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: number };
 
-export async function convert(original: Buffer, title: string): Promise<Converted> {
+export async function convert(original: Buffer, title: string, onStep: (s: Step) => void = () => {}): Promise<Converted> {
   const dir = await mkdtemp(path.join(tmpdir(), 'blurt-'));
   const f = (n: string) => path.join(dir, n);
   try {
+    onStep('reading');
     await writeFile(f('in'), original);
     try {
       await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', f('in'), '-map', '0:a:0', '-vn', '-t', String(MAX_SECONDS + 1),
@@ -47,14 +48,17 @@ export async function convert(original: Buffer, title: string): Promise<Converte
     const pcm = await readFile(f('pcm'));
     const seconds = pcm.length / BYTES_PER_SECOND;
     if (seconds < 0.1) throw new BadAudio('That sound is empty or too short.');
-    if (seconds > MAX_SECONDS + 0.5) throw new BadAudio(`Sounds can be at most ${MAX_SECONDS} seconds.`);
+    if (seconds > MAX_SECONDS + 0.5) throw new BadAudio(TOO_LONG);
 
     const raw = ['-f', 's16le', '-ar', String(RATE), '-ac', String(CHANNELS), '-i', f('pcm')];
     const aac = ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart'];
+    onStep('card');
     await writeFile(f('card.png'), await renderCard(title, peaks(pcm, 46)));
     const d = seconds.toFixed(3);
+    onStep('audio');
     await ffmpeg([...raw, ...aac, '-f', 'ipod', f('out.m4a')], 30_000);
     await ffmpeg(['-i', f('card.png'), '-frames:v', '1', '-q:v', '4', '-update', '1', f('out.jpg')], 15_000);
+    onStep('video');
     await ffmpeg([...raw, '-loop', '1', '-framerate', '30', '-i', f('card.png'), '-filter_complex',
       `color=c=0x141413:s=8x${CARD.waveHeight}:r=30[head];[1:v][head]overlay=x='${CARD.left}+${CARD.width}*t/${d}':y=${CARD.waveTop},format=yuv420p[v]`,
       '-map', '[v]', '-map', '0:a', '-t', d, '-c:v', 'libx264', '-profile:v', 'main', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '24', ...aac, f('out.mp4')], 120_000);

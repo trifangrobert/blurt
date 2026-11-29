@@ -67,6 +67,13 @@ h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; }
 .btn.primary { border-color: transparent; background: var(--text); color: var(--bg); } .btn:disabled { opacity: .5; }
 .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.progress { display: grid; gap: 8px; } .progress-label { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track { height: 8px; overflow: hidden; border-radius: 99px; background: var(--sunken); }
+.fill { position: relative; height: 100%; overflow: hidden; border-radius: 99px; background: var(--clay); transition: width .5s ease-out; }
+.fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); animation: sheen 1.4s infinite; }
+@keyframes sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.panel p[role=status]:empty { display: none; }
+input[aria-invalid=true] { border-color: var(--clay); }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
