@@ -1,0 +1,28 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+.vercel/
+.DS_Store
+.claude/settings.local.json
+
+# Audio never goes in git; local uploads and database live in .local/
+data/
+temp/
+.local/
+*.mp3
+*.m4a
+*.wav
+*.ogg
+*.opus
+*.mp4
+*.mov
+
+# Throwaway device tests (contain a private tailnet hostname)
+phone-test/
