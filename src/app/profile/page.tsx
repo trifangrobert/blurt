@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AccountHeader } from '@/components/AccountHeader';
 import { PublicName } from '@/components/PublicName';
+import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
+import { listOwn } from '@/lib/catalog';
 import { publicName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
 
@@ -14,8 +16,11 @@ export default async function ProfilePage() {
   if (!user) redirect('/upload');
   return (
     <main>
-      <AccountHeader title="Profile" back="/upload" backLabel="Add sounds" />
-      {canUpload(user.role) && <PublicName current={await publicName(user)} />}
+      <AccountHeader title="Profile" back="/" backLabel="All sounds" />
+      {canUpload(user.role) && <>
+        <PublicName current={await publicName(user)} />
+        <SoundList title="Your sounds" sounds={await listOwn(user)} empty="Sounds you add will be listed here." />
+      </>}
       <h2 className="section">Your account</h2>
       <div className="panel">
         <div className="who"><strong>{user.name}</strong>{user.contact && <small>{user.contact}</small>}</div>

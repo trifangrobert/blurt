@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { MAX_BYTES, MAX_SECONDS, TOO_LONG } from '@/lib/limits';
@@ -7,7 +8,7 @@ import { durationOf, uploadSound, type Progress } from './upload';
 export function UploadForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(''), [added, setAdded] = useState<{ title: string; slug: string } | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null), [problem, setProblem] = useState('');
   const picked = useRef<File | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -18,21 +19,21 @@ export function UploadForm() {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     cancelled.current = false;
-    setBusy(true); setUploading(true); setMessage(''); setProgress({ label: 'Uploading', percent: 0 });
+    setBusy(true); setUploading(true); setMessage(''); setAdded(null); setProgress({ label: 'Uploading', percent: 0 });
     try {
       const sound = await uploadSound(data, setProgress);
       await fetch('/api/admin/refresh', { method: 'POST' }).catch(() => {});
       if (cancelled.current) {
         const undo = await fetch(`/api/admin/sounds/${sound.id}`, { method: 'DELETE' }).catch(() => null);
-        setMessage(undo?.ok ? 'Cancelled, nothing was added.' : `Could not cancel: delete "${sound.title}" below.`);
-      } else { clear(); setMessage('Added.'); }
+        setMessage(undo?.ok ? 'Cancelled, nothing was added.' : `Could not cancel: delete "${sound.title}" in your profile.`);
+      } else { clear(); setAdded(sound); }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Something went wrong.');
     } finally { setBusy(false); setUploading(false); setCancelling(false); setProgress(null); router.refresh(); }
   }
   // Check the file as soon as it is picked, instead of after uploading it.
   async function check(file: File | null) {
-    picked.current = file; setProblem(''); setMessage('');
+    picked.current = file; setProblem(''); setMessage(''); setAdded(null);
     if (!file) return;
     if (file.size > MAX_BYTES) return setProblem('Files can be at most 4 MB.');
     const seconds = await durationOf(file);
@@ -60,7 +61,7 @@ export function UploadForm() {
             <div className="fill" style={{ width: `${progress.percent}%` }} />
           </div>
         </div>}
-        <p role="status">{problem || message}</p>
+        <p role="status">{problem || message || (added && <>Sound added. <Link href={`/s/${added.slug}`}>Open {added.title}</Link></>)}</p>
       </form>
   );
 }
