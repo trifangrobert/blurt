@@ -7,6 +7,7 @@ import { safeNext } from '../src/lib/next.ts';
 import { parseRange } from '../src/lib/range.ts';
 import { fold, matches, newLinkId, slugify } from '../src/lib/slug.ts';
 import { cleanTitle } from '../src/lib/title.ts';
+import { wav } from '../src/lib/wav.ts';
 import { peaks } from '../src/lib/waveform.ts';
 
 test('slugify', () => {
@@ -74,6 +75,13 @@ test('crops from an upload are checked', () => {
   assert.deepEqual(parseCrop('1.5', '31.5'), { start: 1.5, end: 31.5 });
   assert.deepEqual(parseCrop('0.1', '30.4'), { start: 0.1, end: 30.4 });
   for (const [a, b] of [['0', '31'], ['5', '5'], ['5', '4'], ['-1', '3'], ['0', null], [null, '3'], ['a', '3'], ['0', 'Infinity'], ['0', '1e1'], ['0', '0.1'], ['0:end=9', '3'], ['0', '3,volume=9'], ['', '']]) assert.equal(parseCrop(a, b), 'invalid', `${a} ${b}`);
+});
+test('wav', () => {
+  const b = Buffer.from(wav([new Float32Array([0, 1, -1, 2]), new Float32Array([0.5, 0, 0, -2])], 32000));
+  assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16) + b.toString('latin1', 36, 40), 'RIFFWAVEfmt data');
+  assert.deepEqual([b.length, b.readUInt32LE(4), b.readUInt16LE(22), b.readUInt32LE(24), b.readUInt32LE(40)], [60, 52, 2, 32000, 16]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((i) => b.readInt16LE(44 + i * 2)), [0, 16384, 32767, 0, -32767, 0, 32767, -32767]);
+  assert.ok(44 + 30.5 * 32000 * 4 < 4 * 1024 * 1024);
 });
 test('titles', () => {
   assert.equal(cleanTitle('  Wrong \n house '), 'Wrong house');

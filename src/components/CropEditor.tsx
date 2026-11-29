@@ -1,14 +1,12 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isCropped, moveEdge, wholeOrFirstPart, type Crop } from '@/lib/crop';
-import { MAX_SECONDS } from '@/lib/limits';
+import { MAX_DECODED_SECONDS, MAX_SECONDS } from '@/lib/limits';
 import { PauseIcon, PlayIcon } from './icons';
 import { BARS, Bars, barsOf, samplesOf, Waveform } from './Waveform';
 
 // GRIP matches --grip in the styles.
 const GRIP = 24, WIDE = 72;
-// Decoding needs memory for every second, so very long files get a flat waveform.
-const DECODE_UP_TO = 15 * 60;
 const clock = (s: number) => { const t = Math.round(s * 10); return `${Math.floor(t / 600)}:${((t % 600) / 10).toFixed(1).padStart(4, '0')}`; };
 
 /** Choose a part of the picked file and see the result. Nothing leaves the device here. */
@@ -25,7 +23,8 @@ export function CropEditor({ file, seconds, title, author, onCrop }: { file: Fil
   useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u); }, [file]);
   useEffect(() => {
     let live = true;
-    if (seconds <= DECODE_UP_TO) samplesOf(file).then((s) => { if (live) setSamples(s); }, () => {});
+    // Decoding needs memory for every second, so very long files get a flat waveform.
+    if (seconds <= MAX_DECODED_SECONDS) samplesOf(file).then((s) => { if (live) setSamples(s); }, () => {});
     return () => { live = false; };
   }, [file, seconds]);
   useEffect(() => { onCrop(cropped ? crop : null); }, [crop, cropped, onCrop]);

@@ -1,5 +1,9 @@
 // Shared by the browser and the server.
 export const MAX_SECONDS = 30;
+/** What the server accepts in one upload. */
 export const MAX_BYTES = 4 * 1024 * 1024;
+/** Larger files are cut in the browser first. These keep that within a phone's memory. */
+export const MAX_PICKED_BYTES = 50 * 1024 * 1024;
+export const MAX_DECODED_SECONDS = 15 * 60;
 export const TOO_LONG = `Sounds can be at most ${MAX_SECONDS} seconds.`;
 export type Step = 'reading' | 'audio' | 'card' | 'video' | 'saving';
