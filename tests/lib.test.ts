@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isCropped, moveEdge, parseCrop, wholeOrFirstPart } from '../src/lib/crop.ts';
+import { limiter } from '../src/lib/limiter.ts';
 import { cleanName } from '../src/lib/names.ts';
 import { safeNext } from '../src/lib/next.ts';
 import { parseRange } from '../src/lib/range.ts';
@@ -22,6 +23,12 @@ test('search folding ignores accents and case', () => assert.ok(fold('Țăran').
 test('search finds words in any order', () => {
   for (const q of ['', 'house wrong', '  FOOL   picked', 'țaran wrong', 'ali']) assert.ok(matches('You picked the wrong house, fool Țăran Ali', q), q);
   assert.ok(!matches('You picked the wrong house', 'wrong car'));
+});
+test('rate limit', () => {
+  const ok = limiter(2, 1000, 2);
+  assert.deepEqual([ok('a', 0), ok('a', 1), ok('a', 2), ok('b', 3), ok('a', 1001)], [true, true, false, true, true]);
+  assert.equal(ok('c', 1002), false); // full, and 'a' and 'b' are still counted
+  assert.equal(ok('d', 5000), true);
 });
 test('ranges', () => {
   assert.deepEqual(parseRange('bytes=0-1', 100), { start: 0, end: 1 });

@@ -2,10 +2,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LikeState } from '@/lib/likes';
+import type { Stats } from '@/lib/stats';
 
 // Hearts saved on this device before likes needed an account.
 const OLD = 'blurt.favorites', WANTED = 'blurt.wanted', WANTED_FOR = 15 * 60_000;
-type Api = { signedIn: boolean; liked: (id: string) => boolean; count: (id: string) => number; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
+type Api = { signedIn: boolean; liked: (id: string) => boolean; count: (id: string) => number; stats: (id: string) => Stats | undefined; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
 const Context = createContext<Api | null>(null);
 export const useLikes = () => useContext(Context)!;
 
@@ -55,7 +56,7 @@ export function Likes({ state, children }: { state: LikeState; children: ReactNo
   function go() { if (wanted.current) try { localStorage.setItem(WANTED, JSON.stringify({ id: wanted.current, at: Date.now() })); } catch {} }
   const next = encodeURIComponent(path);
   return (
-    <Context value={{ signedIn: state.signedIn, liked, count, toggle, ask }}>
+    <Context value={{ signedIn: state.signedIn, liked, count, stats: (id) => state.stats[id], toggle, ask }}>
       {children}
       <dialog ref={dialog} className="ask" aria-labelledby="ask-title" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div>

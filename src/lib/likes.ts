@@ -1,5 +1,6 @@
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { q } from './db';
+import type { Stats } from './stats';
 
 export const SOUND_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -17,4 +18,4 @@ export const addLikes = (user: string, ids: string[]) => q(
 export const removeLike = (user: string, id: string) => q('DELETE FROM likes WHERE user_id = $1 AND sound_id = $2', [user, id]);
 export const removeAllLikes = (user: string) => q('DELETE FROM likes WHERE user_id = $1', [user]);
 
-export type LikeState = { signedIn: boolean; liked: string[]; counts: Record<string, number>; direct: boolean };
+export type LikeState = { signedIn: boolean; liked: string[]; counts: Record<string, number>; stats: Record<string, Stats>; direct: boolean };

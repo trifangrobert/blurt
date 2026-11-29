@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
+import { count } from './count';
 import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import { useLikes } from './Likes';
 import { Waveform } from './Waveform';
@@ -25,11 +26,13 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+const many = (n: number, what: string) => `${n.toLocaleString('en')} ${what}${n === 1 ? '' : 's'}`;
+
 const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
 
 /** `full` always shows the fallback options; otherwise they appear after a share attempt. */
 export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void }) {
-  const likes = useLikes(), liked = likes.liked(sound.id), count = likes.count(sound.id);
+  const likes = useLikes(), liked = likes.liked(sound.id), likeCount = likes.count(sound.id), stats = likes.stats(sound.id);
   const card = useRef<HTMLLIElement>(null), audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setPlaying] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(full);
   const [m4a, setM4a] = useState<File | null>(null), [mp4, setMp4] = useState<File | null>(null);
@@ -80,6 +83,11 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     playing = el;
     el.play().catch(() => setNote('Could not play this sound.'));
   }
+  // Counts once it has really been heard, not an accidental tap.
+  const heard = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopHearing = () => clearTimeout(heard.current);
+  useEffect(() => stopHearing, []);
+  function startHearing() { stopHearing(); heard.current = setTimeout(() => count(sound.id, 'play'), Math.min(1000, sound.durationMs / 2)); }
   async function like() {
     if (!likes.signedIn) return likes.ask(sound.id);
     if (!(await likes.toggle(sound.id))) setNote('Could not save your like. Try again.');
@@ -91,16 +99,17 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     if (file) { download(file); return setNote('This browser would not share it, so it was downloaded.'); }
     setNote('Sharing failed. Try again.');
   };
+  const shared = () => count(sound.id, 'share');
   // Files are shared alone: WhatsApp gets stuck on audio with text attached.
   function shareFile(file: File | null) {
     if (!file) return setNote('Still loading, try again.');
     const data = { files: [file] };
-    if (navigator.canShare?.(data)) navigator.share(data).catch((e) => failed(e, file));
+    if (navigator.canShare?.(data)) navigator.share(data).then(shared, (e) => failed(e, file));
     else { download(file); setNote('Downloaded: this browser cannot share files.'); }
   }
   const link = () => `${location.origin}/s/${sound.slug}`;
   function copy() { navigator.clipboard?.writeText(link()).then(() => setNote('Link copied.'), () => setNote(link())) ?? setNote(link()); }
-  function shareLink() { if (navigator.share) navigator.share({ url: link() }).catch((e) => failed(e)); else copy(); }
+  function shareLink() { if (navigator.share) navigator.share({ url: link() }).then(shared, (e) => failed(e)); else copy(); }
 
   // A page cannot open a chosen app with a file: it can only open the share
   // panel. So each button sends that app's best format and says what to pick.
@@ -130,14 +139,15 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
           {sound.author && (onAuthor
             ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</button>
             : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>)}
+          {stats && <p className="stats">{[stats.plays && many(stats.plays, 'play'), stats.shares && many(stats.shares, 'share')].filter(Boolean).join(' · ')}</p>}
         </div>
-        <button className="heart" aria-label={`Like ${sound.title}${count ? `, ${count} ${count === 1 ? 'like' : 'likes'}` : ''}`} aria-pressed={liked} onClick={like}>{count > 0 && <span>{count}</span>}<HeartIcon on={liked} /></button>
+        <button className="heart" aria-label={`Like ${sound.title}${likeCount ? `, ${many(likeCount, 'like')}` : ''}`} aria-pressed={liked} onClick={like}>{likeCount > 0 && <span>{likeCount}</span>}<HeartIcon on={liked} /></button>
       </div>
       <div className="player">
         <button className="play" aria-label={`${isPlaying ? 'Pause' : 'Play'} ${sound.title}`} onClick={togglePlay}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
         <Waveform file={m4a} audio={audio} duration={seconds} title={sound.title} />
         <span className="time">{clock}</span>
-        <audio ref={audio} src={sound.m4aUrl} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+        <audio ref={audio} src={sound.m4aUrl} preload="none" onPlay={() => setPlaying(true)} onPlaying={startHearing} onPause={() => { setPlaying(false); stopHearing(); }} onEnded={() => { setPlaying(false); stopHearing(); }} />
       </div>
       <div className="shares" role="group" aria-label={`Share ${sound.title}`}>
         {apps.map((app) => (
