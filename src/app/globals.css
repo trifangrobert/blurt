@@ -29,6 +29,13 @@ h1, .wordmark { margin: 0; font: 500 32px/1.1 var(--serif); letter-spacing: -.02
 .segments button[aria-pressed=true] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
 
 .list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+/* Two per row only where a card keeps its phone width. Cards keep their own
+   height, so opening "Didn't work?" on one does not stretch its neighbor. */
+@media (min-width: 840px) {
+  .home { max-width: 1040px; }
+  .home .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .home .search { flex: 0 1 420px; margin-right: auto; }
+}
 .card, .panel { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 .card { padding: 16px 16px 14px; }
 .head { display: flex; align-items: flex-start; gap: 8px; }
