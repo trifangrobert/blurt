@@ -1,17 +1,27 @@
 // Read side only: keep the converter (and its large ffmpeg binary) out of page bundles.
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { q } from './db';
+import { adminAccounts } from './admins';
+import type { User } from './auth';
 import type { Sound } from './types';
 
 export const COLS = `id, slug, title, duration_ms AS "durationMs", m4a_url AS "m4aUrl", mp4_url AS "mp4Url", image_url AS "imageUrl"`;
 
 export const listSounds = unstable_cache(
-  () => q<Sound>(`SELECT ${COLS} FROM sounds ORDER BY created_at DESC, id`), ['sounds'], { tags: ['sounds'], revalidate: 3600 },
+  // Only the chosen public name leaves the database, never account details.
+  // Sounds from before roles existed have no uploader and belong to the admin.
+  () => q<Sound>(`SELECT ${COLS.replace('id,', 's.id,')}, p.public_name AS author FROM sounds s
+    LEFT JOIN profiles p ON p.id = CASE WHEN s.uploader_id IS NULL OR s.uploader_id = ANY($1::text[]) THEN 'admin' ELSE s.uploader_id END
+    ORDER BY s.created_at DESC, s.id`, [adminAccounts()]), ['sounds-with-author'], { tags: ['sounds'], revalidate: 3600 },
 );
 export const findSound = async (slug: string) => (await listSounds()).find((s) => s.slug === slug) ?? null;
 export const changed = () => revalidateTag('sounds', { expire: 0 });
 
 export type Managed = { id: string; title: string; by: string };
-/** For the admin page: everything, or one person's sounds. Not cached and never public. */
-export const listManaged = (owner: string | null) => q<Managed>(
-  `SELECT id, title, uploaded_by AS by FROM sounds WHERE $1::text IS NULL OR uploader_id = $1 ORDER BY created_at DESC, id`, [owner]);
+const MANAGED = 'SELECT id, title, uploaded_by AS by FROM sounds', NEWEST = 'ORDER BY created_at DESC, id';
+/** Admin only. Not cached and never public. */
+export const listAll = () => q<Managed>(`${MANAGED} ${NEWEST}`);
+/** One person's sounds. The admin's cover both logins and sounds from before roles existed. */
+export const listOwn = (u: User) => u.role === 'admin'
+  ? q<Managed>(`${MANAGED} WHERE uploader_id IS NULL OR uploader_id = ANY($1::text[]) ${NEWEST}`, [adminAccounts()])
+  : q<Managed>(`${MANAGED} WHERE uploader_id = $1 ${NEWEST}`, [u.id]);

@@ -120,7 +120,10 @@ export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolea
   return (
     <li className="card" ref={card}>
       <div className="head">
-        <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
+        <div className="titles">
+          <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
+          {sound.author && <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>}
+        </div>
         <button className="heart" aria-label={`Favorite ${sound.title}`} aria-pressed={favorite} onClick={() => toggleFavorite(sound.id)}><HeartIcon on={favorite} /></button>
       </div>
       <div className="player">

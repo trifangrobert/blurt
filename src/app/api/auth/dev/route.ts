@@ -10,5 +10,5 @@ export async function POST(req: Request) {
     return new Response('Wrong password', { status: 401 });
   }
   await signInDev();
-  return Response.redirect(absolute('/admin'), 303);
+  return Response.redirect(absolute('/upload'), 303);
 }

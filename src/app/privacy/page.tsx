@@ -14,9 +14,9 @@ export default function Privacy() {
       <p>Blurt keeps you signed in with a cookie for up to 14 days. The cookie holds your account ID, name, picture link, and email (Google) or username (GitHub).</p>
       <p>If you request access to add sounds, those details are also saved so the admin can recognize you. Only the admin sees them. Blurt cannot read your mail, files or code.</p>
       <h2>If you add sounds</h2>
-      <p>Sounds and their titles are public. The file you uploaded is stored privately, together with your name and account ID. The times of recent uploads are used for a daily limit; they are cleared as newer uploads come in.</p>
+      <p>Sounds and their titles are public. Your name is shown on them only if you choose a public name, which you can change or hide at any time. The file you uploaded is stored privately, together with your name and account ID. The times of recent uploads are used for a daily limit; they are cleared as newer uploads come in.</p>
       <h2>Removal</h2>
-      <p>When the admin removes your access, your saved details are deleted. Sounds you added may stay, with your name and account ID stored privately. To ask for removal, contact the admin or <a href="https://github.com/trifangrobert/blurt/issues">open an issue</a> without including personal details.</p>
+      <p>When the admin removes your access, your saved details and public name are deleted. Sounds you added may stay, with your name and account ID stored privately. To ask for removal, contact the admin or <a href="https://github.com/trifangrobert/blurt/issues">open an issue</a> without including personal details.</p>
       <p>The site, its database and files are hosted by Vercel and Neon.</p>
     </main>
   );

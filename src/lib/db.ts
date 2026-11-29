@@ -30,6 +30,8 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
 // Attempts, not sounds, so uploading and deleting in a loop still hits the limit.
 `CREATE TABLE IF NOT EXISTS uploads (user_id text NOT NULL, at timestamptz NOT NULL DEFAULT now())`,
 `CREATE INDEX IF NOT EXISTS uploads_user_at ON uploads (user_id, at)`,
+// Names people chose to show publicly. The admin's accounts share the id 'admin'.
+`CREATE TABLE IF NOT EXISTS profiles (id text PRIMARY KEY, public_name text NOT NULL)`,
 ];
 
 async function connect(): Promise<Query> {

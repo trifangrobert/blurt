@@ -2,14 +2,9 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { MAX_BYTES, MAX_SECONDS, TOO_LONG } from '@/lib/limits';
-import type { Managed } from '@/lib/catalog';
 import { durationOf, uploadSound, type Progress } from './upload';
 
-async function errorFrom(res: Response) {
-  return ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `Failed (${res.status})`;
-}
-
-export function Admin({ name, sounds, showBy }: { name: string; sounds: Managed[]; showBy: boolean }) {
+export function UploadForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -51,16 +46,7 @@ export function Admin({ name, sounds, showBy }: { name: string; sounds: Managed[
     cancelled.current = true;
     setCancelling(true);
   }
-  async function remove(s: Managed) {
-    if (!confirm(`Delete "${s.title}"? Shared links to it will stop working.`)) return;
-    setBusy(true); setMessage('');
-    try {
-      const res = await fetch(`/api/admin/sounds/${s.id}`, { method: 'DELETE' });
-      setMessage(res.ok ? 'Deleted.' : await errorFrom(res)); router.refresh();
-    } catch { setMessage('Network error, try again.'); } finally { setBusy(false); }
-  }
   return (
-    <>
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} /></label>
         <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to {MAX_SECONDS} seconds and 4 MB<input name="file" type="file" accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required aria-invalid={Boolean(problem)} onChange={(e) => check(e.target.files?.[0] ?? null)} /></label>
@@ -76,10 +62,5 @@ export function Admin({ name, sounds, showBy }: { name: string; sounds: Managed[
         </div>}
         <p role="status">{problem || message}</p>
       </form>
-      <ul className="list">{sounds.map((s) => (
-        <li key={s.id} className="card row"><span>{s.title}{showBy && <small>{s.by}</small>}</span><button className="btn" disabled={busy} onClick={() => remove(s)}>Delete</button></li>
-      ))}</ul>
-      <form method="post" action="/api/auth/logout"><button className="btn">Sign out {name}</button></form>
-    </>
   );
 }

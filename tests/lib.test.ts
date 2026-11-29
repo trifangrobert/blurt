@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cleanName } from '../src/lib/names.ts';
 import { parseRange } from '../src/lib/range.ts';
 import { fold, slugify } from '../src/lib/slug.ts';
 import { peaks } from '../src/lib/waveform.ts';
@@ -21,4 +22,10 @@ test('ranges', () => {
 test('peaks', () => {
   const pcm = Buffer.alloc(8); pcm.writeInt16LE(16000, 0); pcm.writeInt16LE(-8000, 4);
   assert.deepEqual(peaks(pcm, 2), [1, 0.5]);
+});
+
+test('public names', () => {
+  assert.equal(cleanName('  Robert   T. '), 'Robert T.');
+  assert.equal(cleanName('Ștefan-Ion'), 'Ștefan-Ion');
+  for (const bad of ['', '   ', '...', 'x'.repeat(25), '<b>x</b>', 'a\u202Eb', 'a\u200Bb', 5, null]) assert.equal(cleanName(bad), null);
 });

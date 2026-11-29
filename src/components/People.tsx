@@ -5,7 +5,7 @@ import type { Person } from '@/lib/users';
 
 const LABEL = { pending: 'Wants to add sounds', uploader: 'Uploader', declined: 'Declined' };
 
-export function People({ title, people }: { title: string; people: Person[] }) {
+export function People({ title, people, empty }: { title: string; people: Person[]; empty: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [removing, setRemoving] = useState<string | null>(null);
   async function send(p: Person, method: 'PATCH' | 'DELETE', query = '', body?: object) {
@@ -17,7 +17,7 @@ export function People({ title, people }: { title: string; people: Person[] }) {
   return (
     <section>
       <h2 className="section">{title}</h2>
-      {!people.length && <p className="hint">Nobody yet. Friends can sign in at this page and request access.</p>}
+      {!people.length && <p className="hint">{empty}</p>}
       <ul className="list">{people.map((p) => (
         <li key={p.id} className="card person">
           {p.picture ? <img src={p.picture} alt="" width={44} height={44} referrerPolicy="no-referrer" /> : <span className="avatar" aria-hidden="true">{p.name.charAt(0)}</span>}
