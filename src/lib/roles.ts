@@ -4,11 +4,14 @@ export type Account = { id: string; name: string; contact: string; picture: stri
 
 export const DEV_ID = 'dev:local';
 
+/** The admin's accounts, from settings. Permanent IDs, never names or emails. */
+export function adminIds(githubId: string | undefined, googleId: string | undefined): string[] {
+  return [['github', githubId], ['google', googleId]].filter(([, id]) => /^\d+$/.test(id?.trim() ?? '')).map(([provider, id]) => `${provider}:${id!.trim()}`);
+}
 /** The admin comes only from settings, never from the database. */
-export function roleFor(id: string, adminGithubId: string | undefined, devEnabled: boolean, status: Status | null): Role {
+export function roleFor(id: string, admins: string[], devEnabled: boolean, status: Status | null): Role {
   if (id === DEV_ID) return devEnabled ? 'admin' : 'none';
-  const admin = adminGithubId?.trim();
-  if (admin && id === `github:${admin}`) return 'admin';
+  if (admins.includes(id)) return 'admin';
   return status ?? 'none';
 }
 export const canUpload = (role: Role) => role === 'admin' || role === 'uploader';

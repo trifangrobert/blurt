@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getIronSession, type SessionOptions } from 'iron-session';
 import { cookies } from 'next/headers';
 import { onVercel, siteUrl } from './env';
-import { DEV_ID, roleFor, type Account, type Role } from './roles';
+import { adminIds, DEV_ID, roleFor, type Account, type Role } from './roles';
 import { statusOf } from './users';
 
 type Provider = 'github' | 'google';
@@ -51,7 +51,7 @@ export const signInDev = () => signIn({ id: DEV_ID, name: 'local admin', contact
 export async function currentUser(): Promise<User | null> {
   const { account } = await getSession();
   if (!account || typeof account.id !== 'string') return null;
-  const role = (status: Parameters<typeof roleFor>[3]) => roleFor(account.id, process.env.ADMIN_GITHUB_ID, devLoginEnabled(), status);
+  const role = (status: Parameters<typeof roleFor>[3]) => roleFor(account.id, adminIds(process.env.ADMIN_GITHUB_ID, process.env.ADMIN_GOOGLE_ID), devLoginEnabled(), status);
   if (role(null) === 'admin') return { ...account, role: 'admin' };
   return { ...account, role: role(await statusOf(account.id)) };
 }

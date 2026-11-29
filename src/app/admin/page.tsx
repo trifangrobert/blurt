@@ -35,7 +35,7 @@ export default async function AdminPage() {
           <p className="hint">You only need to sign in to add sounds. <Link href="/privacy">Privacy</Link></p>
         </div>
       )}
-      {user && !canUpload(user.role) && <Access name={user.name} role={user.role} />}
+      {user && !canUpload(user.role) && <Access id={user.id} name={user.name} role={user.role} />}
       {waiting.length > 0 && <People title="Requests" people={waiting} />}
       {user && canUpload(user.role) && <Admin name={user.name} sounds={await listManaged(admin ? null : user.id)} showBy={admin} />}
       {admin && <People title="People" people={people.filter((p) => p.status !== 'pending')} />}

@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Role } from '@/lib/roles';
 
-export function Access({ name, role }: { name: string; role: Role }) {
+export function Access({ id, name, role }: { id: string; name: string; role: Role }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   async function ask() {
@@ -19,6 +19,7 @@ export function Access({ name, role }: { name: string; role: Role }) {
         {role === 'pending' && <p>Your request is waiting for approval. Come back later.</p>}
         {role === 'declined' && <p>You cannot add sounds with this account.</p>}
         <p role="status">{message}</p>
+        <p className="hint">Your account ID: {id}</p>
       </div>
       <form method="post" action="/api/auth/logout"><button className="btn">Sign out {name}</button></form>
     </>

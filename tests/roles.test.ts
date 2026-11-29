@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canUpload, DEV_ID, roleFor, safePicture } from '../src/lib/roles.ts';
+import { adminIds, canUpload, DEV_ID, roleFor, safePicture } from '../src/lib/roles.ts';
 
-test('only the configured GitHub account is admin', () => {
-  assert.equal(roleFor('github:42', '42', false, null), 'admin');
-  assert.equal(roleFor('google:42', '42', false, null), 'none');
-  assert.equal(roleFor('github:421', '42', false, 'uploader'), 'uploader');
-  assert.equal(roleFor('github:', '', false, null), 'none');
-  assert.equal(roleFor('github:undefined', undefined, false, null), 'none');
+const both = adminIds('42', ' 77 ');
+test('only the configured accounts are admin', () => {
+  assert.deepEqual(both, ['github:42', 'google:77']);
+  assert.equal(roleFor('github:42', both, false, null), 'admin');
+  assert.equal(roleFor('google:77', both, false, null), 'admin');
+  for (const id of ['google:42', 'github:77', 'github:421', 'google:7', 'github:', 'google:']) assert.equal(roleFor(id, both, false, null), 'none');
 });
-test('the admin cannot be demoted by the database', () => assert.equal(roleFor('github:42', '42', false, 'declined'), 'admin'));
+test('missing or malformed settings make nobody admin', () => {
+  assert.deepEqual(adminIds(undefined, ''), []);
+  assert.deepEqual(adminIds('undefined', 'me@example.com'), []);
+  assert.equal(roleFor('google:undefined', adminIds(undefined, undefined), false, null), 'none');
+});
+test('the admin cannot be demoted by the database', () => assert.equal(roleFor('google:77', both, false, 'declined'), 'admin'));
 test('the local login needs to be enabled', () => {
-  assert.equal(roleFor(DEV_ID, '42', true, null), 'admin');
-  assert.equal(roleFor(DEV_ID, '42', false, 'uploader'), 'none');
+  assert.equal(roleFor(DEV_ID, both, true, null), 'admin');
+  assert.equal(roleFor(DEV_ID, both, false, 'uploader'), 'none');
 });
 test('who can upload', () => assert.deepEqual((['admin', 'uploader', 'pending', 'declined', 'none'] as const).map(canUpload), [true, true, false, false, false]));
 test('pictures only from the sign-in providers', () => {
