@@ -62,9 +62,10 @@ h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var
 .tile.imessage { background: #fff; overflow: hidden; }
 .logo { width: 29px; height: 29px; fill: #fff; } .imessage .logo { width: 50px; height: 50px; fill: #34da50; }
 .note { margin: 8px 0 0; text-align: center; font-size: 15px; } .note:empty { display: none; }
-.fallback { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 14px; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.fallback { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 14px; margin-top: 6px; color: var(--muted); font-size: 14px; }
 .fallback span { flex-basis: 100%; text-align: center; }
 .fallback button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--clay); text-underline-offset: 4px; }
+.fallback .close { position: absolute; top: -12px; right: -8px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--muted); } .close svg { width: 18px; height: 18px; }
 .fallback button:disabled { opacity: .45; }
 .empty, .back { margin: 32px 0; text-align: center; color: var(--muted); }
 
