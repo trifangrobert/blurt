@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
-import { count } from './count';
 import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import { useLikes } from './Likes';
 import { Waveform } from './Waveform';
@@ -83,11 +82,18 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     playing = el;
     el.play().catch(() => setNote('Could not play this sound.'));
   }
-  // Counts once it has really been heard, not an accidental tap.
-  const heard = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Every play from the beginning counts once it has really been heard, not an
+  // accidental tap. Continuing after a pause is the same play.
+  const heard = useRef<ReturnType<typeof setTimeout>>(undefined), counted = useRef(false);
   const stopHearing = () => clearTimeout(heard.current);
   useEffect(() => stopHearing, []);
-  function startHearing() { stopHearing(); heard.current = setTimeout(() => count(sound.id, 'play'), Math.min(1000, sound.durationMs / 2)); }
+  const hear = useRef(() => {});
+  useEffect(() => { hear.current = () => { counted.current = true; likes.heard(sound.id, 'play'); }; });
+  function startHearing() {
+    stopHearing();
+    if (audio.current!.currentTime < 0.1) counted.current = false;
+    if (!counted.current) heard.current = setTimeout(() => hear.current(), Math.min(1000, sound.durationMs / 2));
+  }
   async function like() {
     if (!likes.signedIn) return likes.ask(sound.id);
     if (!(await likes.toggle(sound.id))) setNote('Could not save your like. Try again.');
@@ -99,7 +105,7 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
     if (file) { download(file); return setNote('This browser would not share it, so it was downloaded.'); }
     setNote('Sharing failed. Try again.');
   };
-  const shared = () => count(sound.id, 'share');
+  const shared = () => likes.heard(sound.id, 'share');
   // Files are shared alone: WhatsApp gets stuck on audio with text attached.
   function shareFile(file: File | null) {
     if (!file) return setNote('Still loading, try again.');
@@ -139,7 +145,7 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
           {sound.author && (onAuthor
             ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</button>
             : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>)}
-          {stats && <p className="stats">{[stats.plays && many(stats.plays, 'play'), stats.shares && many(stats.shares, 'share')].filter(Boolean).join(' · ')}</p>}
+          {stats.plays + stats.shares > 0 && <p className="stats">{[stats.plays > 0 && many(stats.plays, 'play'), stats.shares > 0 && many(stats.shares, 'share')].filter(Boolean).join(' · ')}</p>}
         </div>
         <button className="heart" aria-label={`Like ${sound.title}${likeCount ? `, ${many(likeCount, 'like')}` : ''}`} aria-pressed={liked} onClick={like}>{likeCount > 0 && <span>{likeCount}</span>}<HeartIcon on={liked} /></button>
       </div>
@@ -147,7 +153,7 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
         <button className="play" aria-label={`${isPlaying ? 'Pause' : 'Play'} ${sound.title}`} onClick={togglePlay}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
         <Waveform file={m4a} audio={audio} duration={seconds} title={sound.title} />
         <span className="time">{clock}</span>
-        <audio ref={audio} src={sound.m4aUrl} preload="none" onPlay={() => setPlaying(true)} onPlaying={startHearing} onPause={() => { setPlaying(false); stopHearing(); }} onEnded={() => { setPlaying(false); stopHearing(); }} />
+        <audio ref={audio} src={sound.m4aUrl} preload="none" onPlay={() => setPlaying(true)} onPlaying={startHearing} onPause={() => { setPlaying(false); stopHearing(); }} onEnded={() => { setPlaying(false); stopHearing(); counted.current = false; }} />
       </div>
       <div className="shares" role="group" aria-label={`Share ${sound.title}`}>
         {apps.map((app) => (

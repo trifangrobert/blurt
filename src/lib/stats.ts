@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { q } from './db';
 
 export type Stats = { plays: number; shares: number };
@@ -14,8 +14,9 @@ export type Kind = keyof typeof ADD;
 export const isKind = (k: unknown): k is Kind => k === 'play' || k === 'share';
 export const addCount = (id: string, kind: Kind) => q(ADD[kind], [id]);
 
-/** Up to a minute old, so plays do not make every visit ask the database. */
+/** Read again only after something was counted. A timed cache would show old numbers to the first visitor after it expires. */
 export const allStats = unstable_cache(
   async () => Object.fromEntries((await q<Stats & { id: string }>('SELECT sound_id AS id, sum(plays)::int AS plays, sum(shares)::int AS shares FROM counts GROUP BY sound_id')).map(({ id, plays, shares }) => [id, { plays, shares }])) as Record<string, Stats>,
-  ['stats'], { revalidate: 60 },
+  ['stats-by-sound'], { tags: ['stats'], revalidate: 3600 },
 );
+export const statsChanged = () => revalidateTag('stats', { expire: 0 });

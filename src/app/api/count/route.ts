@@ -1,7 +1,7 @@
 import { sameOrigin } from '@/lib/auth';
 import { SOUND_ID } from '@/lib/likes';
 import { limiter } from '@/lib/limiter';
-import { addCount, isKind } from '@/lib/stats';
+import { addCount, isKind, statsChanged } from '@/lib/stats';
 
 const allowed = limiter(40, 60_000);
 
@@ -14,5 +14,6 @@ export async function POST(req: Request) {
   const { id, kind } = (await req.json().catch(() => null) ?? {}) as { id?: unknown; kind?: unknown };
   if (typeof id !== 'string' || !SOUND_ID.test(id) || !isKind(kind)) return new Response(null, { status: 400 });
   await addCount(id, kind);
+  statsChanged();
   return new Response(null, { status: 204 });
 }
