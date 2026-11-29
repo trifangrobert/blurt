@@ -1,4 +1,4 @@
-import { devLoginEnabled, devPasswordOk, getSession, sameOrigin } from '@/lib/auth';
+import { devLoginEnabled, devPasswordOk, sameOrigin, signInDev } from '@/lib/auth';
 import { absolute } from '@/lib/env';
 
 export async function POST(req: Request) {
@@ -9,8 +9,6 @@ export async function POST(req: Request) {
     await new Promise((r) => setTimeout(r, 1000));
     return new Response('Wrong password', { status: 401 });
   }
-  const session = await getSession();
-  session.dev = true;
-  await session.save();
+  await signInDev();
   return Response.redirect(absolute('/admin'), 303);
 }

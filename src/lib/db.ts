@@ -4,7 +4,8 @@ import { onVercel } from './env';
 
 type Query = <T>(text: string, params?: unknown[]) => Promise<T[]>;
 
-const SCHEMA = `CREATE TABLE IF NOT EXISTS sounds (
+// Run in order, one statement per query. Every statement is safe to repeat.
+const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
   id uuid PRIMARY KEY,
   slug text NOT NULL UNIQUE,
   title text NOT NULL,
@@ -15,7 +16,21 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS sounds (
   original_key text NOT NULL,
   uploaded_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
-)`;
+)`,
+// Null for sounds added before roles existed: only the admin can delete those.
+`ALTER TABLE sounds ADD COLUMN IF NOT EXISTS uploader_id text`,
+`CREATE TABLE IF NOT EXISTS users (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  contact text NOT NULL,
+  picture text,
+  status text NOT NULL CHECK (status IN ('pending', 'uploader', 'declined')),
+  requested_at timestamptz NOT NULL DEFAULT now()
+)`,
+// Attempts, not sounds, so uploading and deleting in a loop still hits the limit.
+`CREATE TABLE IF NOT EXISTS uploads (user_id text NOT NULL, at timestamptz NOT NULL DEFAULT now())`,
+`CREATE INDEX IF NOT EXISTS uploads_user_at ON uploads (user_id, at)`,
+];
 
 async function connect(): Promise<Query> {
   let query: Query;
@@ -31,7 +46,7 @@ async function connect(): Promise<Query> {
     const pg = await PGlite.create(dir);
     query = async <T,>(text: string, params: unknown[] = []) => (await pg.query<T>(text, params)).rows;
   }
-  await query(SCHEMA);
+  for (const statement of SCHEMA) await query(statement);
   return query;
 }
 

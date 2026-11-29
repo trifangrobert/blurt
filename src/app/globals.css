@@ -82,6 +82,12 @@ h2 { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font: 500 20px/1.25 var
 @keyframes sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .panel p[role=status]:empty { display: none; }
 input[aria-invalid=true] { border-color: var(--clay); }
+.section { margin: 32px 0 10px; padding: 0; font-size: 24px; } .hint { color: var(--muted); font-size: 15px; } .panel .hint { min-height: 0; }
+.row small, .who small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.person { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; } .person img, .avatar { width: 44px; height: 44px; border-radius: 50%; }
+.avatar { display: grid; place-items: center; background: var(--sunken); color: var(--muted); } .choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .choices .btn { flex: 1 1 auto; }
+.foot { display: flex; justify-content: center; gap: 24px; margin-top: 36px; font-size: 14px; color: var(--muted); } .foot a { padding: 12px 4px; }
+.prose h2 { padding-top: 14px; } .prose p { color: var(--muted); }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }

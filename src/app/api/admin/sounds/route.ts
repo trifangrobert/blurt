@@ -1,9 +1,10 @@
-import { currentUser, sameOrigin } from '@/lib/auth';
 import { after } from 'next/server';
 import { changed } from '@/lib/catalog';
 import { BadAudio } from '@/lib/convert';
+import { guard } from '@/lib/guard';
 import { MAX_BYTES } from '@/lib/limits';
 import { addSound } from '@/lib/sounds';
+import { DAILY_UPLOADS, takeUploadSlot } from '@/lib/users';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -11,9 +12,8 @@ export const maxDuration = 300;
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
-  if (!sameOrigin(req)) return fail('Forbidden', 403);
-  const user = await currentUser();
-  if (!user) return fail('Sign in first', 401);
+  const user = await guard(req, 'uploader');
+  if (user instanceof Response) return user;
   const length = Number(req.headers.get('content-length'));
   if (!length) return fail('Missing content length', 411);
   if (length > MAX_BYTES + 64 * 1024) return fail('Files can be at most 4 MB.', 413);
@@ -24,6 +24,7 @@ export async function POST(req: Request) {
   const title = rawTitle.replace(/\s+/g, ' ').trim();
   if (!title || title.length > 80) return fail('Titles must be 1 to 80 characters.', 400);
   if (!file.size || file.size > MAX_BYTES) return fail('Files can be at most 4 MB.', 413);
+  if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
   const original = Buffer.from(await file.arrayBuffer());
 
   // One JSON object per line: {step} while working, then {sound} or {error}.
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
       // If the browser goes away, keep working so storage and database stay consistent.
       const send = (o: unknown) => { try { controller.enqueue(lines.encode(JSON.stringify(o) + '\n')); } catch {} };
       try {
-        send({ sound: await addSound(title, original, user.name, (step) => send({ step })) });
+        send({ sound: await addSound(title, original, user, (step) => send({ step })) });
       } catch (e) {
         if (!(e instanceof BadAudio)) console.error('upload failed', e);
         send({ error: e instanceof BadAudio ? e.message : 'Something went wrong while adding the sound.' });

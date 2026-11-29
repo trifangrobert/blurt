@@ -10,3 +10,8 @@ export const listSounds = unstable_cache(
 );
 export const findSound = async (slug: string) => (await listSounds()).find((s) => s.slug === slug) ?? null;
 export const changed = () => revalidateTag('sounds', { expire: 0 });
+
+export type Managed = { id: string; title: string; by: string };
+/** For the admin page: everything, or one person's sounds. Not cached and never public. */
+export const listManaged = (owner: string | null) => q<Managed>(
+  `SELECT id, title, uploaded_by AS by FROM sounds WHERE $1::text IS NULL OR uploader_id = $1 ORDER BY created_at DESC, id`, [owner]);

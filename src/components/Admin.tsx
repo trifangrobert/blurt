@@ -2,14 +2,14 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { MAX_BYTES, MAX_SECONDS, TOO_LONG } from '@/lib/limits';
-import type { Sound } from '@/lib/types';
+import type { Managed } from '@/lib/catalog';
 import { durationOf, uploadSound, type Progress } from './upload';
 
 async function errorFrom(res: Response) {
   return ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `Failed (${res.status})`;
 }
 
-export function Admin({ name, sounds }: { name: string; sounds: Sound[] }) {
+export function Admin({ name, sounds, showBy }: { name: string; sounds: Managed[]; showBy: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -51,7 +51,7 @@ export function Admin({ name, sounds }: { name: string; sounds: Sound[] }) {
     cancelled.current = true;
     setCancelling(true);
   }
-  async function remove(s: Sound) {
+  async function remove(s: Managed) {
     if (!confirm(`Delete "${s.title}"? Shared links to it will stop working.`)) return;
     setBusy(true); setMessage('');
     try {
@@ -77,7 +77,7 @@ export function Admin({ name, sounds }: { name: string; sounds: Sound[] }) {
         <p role="status">{problem || message}</p>
       </form>
       <ul className="list">{sounds.map((s) => (
-        <li key={s.id} className="card row"><span>{s.title}</span><button className="btn" disabled={busy} onClick={() => remove(s)}>Delete</button></li>
+        <li key={s.id} className="card row"><span>{s.title}{showBy && <small>{s.by}</small>}</span><button className="btn" disabled={busy} onClick={() => remove(s)}>Delete</button></li>
       ))}</ul>
       <form method="post" action="/api/auth/logout"><button className="btn">Sign out {name}</button></form>
     </>
