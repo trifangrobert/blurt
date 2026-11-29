@@ -96,14 +96,15 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .foot { display: flex; justify-content: center; gap: 24px; margin-top: 36px; font-size: 14px; color: var(--muted); } .foot a { padding: 12px 4px; }
 .prose h2 { padding-top: 14px; } .prose p { color: var(--muted); }
 .topbar { display: flex; justify-content: space-between; align-items: center; }
-.to-admin { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); text-decoration: none; }
+.to-admin { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: 4px; color: var(--muted); }
+.to-admin .badge { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+@media (max-width: 350px) { .brand:has(.to-admin) .to-upload { padding: 8px 14px; } .brand:has(.to-admin) .to-upload span { display: none; } }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tabs { margin-bottom: 16px; } .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 11px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .tabs a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
 .play.small { width: 44px; height: 44px; } .search + audio + .note { margin-bottom: 12px; } .search + audio + .note:empty { display: block; margin: 0 0 12px; }
-.top-links { display: flex; align-items: center; gap: 12px; }
-.to-profile { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -4px; text-decoration: none; }
-.brand .to-profile { margin-left: 4px; }
+.to-profile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -4px; text-decoration: none; }
+.brand .to-profile { margin-left: 4px; } .brand .to-admin + .to-profile { margin-left: 0; }
 .to-profile span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); text-transform: uppercase; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }

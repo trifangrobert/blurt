@@ -3,29 +3,21 @@ import { changed, COLS } from './catalog';
 import { convert } from './convert';
 import { q } from './db';
 import type { Step } from './limits';
-import { slugify } from './slug';
+import { newLinkId, slugify } from './slug';
 import { putPrivate, putPublic, removePrivate, removePublic } from './storage';
 import type { Sound } from './types';
-
-async function freeSlug(title: string): Promise<string> {
-  const base = slugify(title);
-  const taken = new Set((await q<{ slug: string }>('SELECT slug FROM sounds WHERE slug LIKE $1', [`${base}%`])).map((r) => r.slug));
-  let slug = base;
-  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
-  return slug;
-}
 
 /** The caller must refresh the list with changed() from a place that allows it. */
 export async function addSound(title: string, original: Buffer, by: { id: string; name: string }, onStep: (s: Step) => void = () => {}): Promise<Sound> {
   const out = await convert(original, title, onStep);
   onStep('saving');
-  const id = randomUUID(), slug = await freeSlug(title);
+  const id = randomUUID(), slug = newLinkId(), name = slugify(title);
   const urls: string[] = [];
   let originalKey: string | null = null;
   // The content hash makes every URL unique: chat apps cache previews by URL.
   const store = async (ext: string, body: Buffer, type: string) => {
     const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
-    const url = await putPublic(`sounds/${id}/${hash}/${slug}.${ext}`, body, type);
+    const url = await putPublic(`sounds/${id}/${hash}/${name}.${ext}`, body, type);
     urls.push(url);
     return url;
   };

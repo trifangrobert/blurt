@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { ProfileLink } from '@/components/AccountHeader';
+import { AdminLink, ProfileLink } from '@/components/AccountHeader';
 import { Mark, UploadIcon } from '@/components/icons';
 import { SoundBoard } from '@/components/SoundBoard';
 import { currentUser } from '@/lib/auth';
 import { listSounds } from '@/lib/catalog';
 import { circleName } from '@/lib/profiles';
+import { countWaiting } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
 export default async function Home() {
@@ -13,7 +14,8 @@ export default async function Home() {
     <main className="home">
       <header className="brand">
         <Mark /><h1>Blurt</h1>
-        <Link href="/upload" className="btn to-upload"><UploadIcon />Upload</Link>
+        <Link href="/upload" className="btn to-upload" aria-label="Upload"><UploadIcon /><span>Upload</span></Link>
+        {user?.role === 'admin' && <AdminLink waiting={await countWaiting()} />}
         {user && <ProfileLink name={await circleName(user)} />}
       </header>
       <SoundBoard sounds={await listSounds()} />

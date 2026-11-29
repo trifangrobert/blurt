@@ -10,6 +10,7 @@ export const SearchIcon = () => <Svg><circle cx="11" cy="11" r="6.5" /><path d="
 export const LinkIcon = () => <Svg><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1" /></Svg>;
 export const BackIcon = () => <Svg><path d="M19 12H5m6-6-6 6 6 6" /></Svg>;
 export const UploadIcon = () => <Svg><path d="M12 15.500V4.500m-5 5 5-5 5 5M5 19.500h14" /></Svg>;
+export const ShieldIcon = () => <Svg><path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.600 7 9 4.100-1.400 7-4.700 7-9V6z" /><path d="m9 12 2.200 2.200L15.200 10" /></Svg>;
 export const CloseIcon = () => <Svg><path d="m7 7 10 10M17 7 7 17" /></Svg>;
 export const Mark = () => (
   <svg className="mark" viewBox="0 0 600 600" aria-hidden="true">

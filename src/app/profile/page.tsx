@@ -7,7 +7,6 @@ import { currentUser } from '@/lib/auth';
 import { listOwn } from '@/lib/catalog';
 import { publicName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
-import { countWaiting } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Profile', robots: { index: false } };
@@ -17,7 +16,7 @@ export default async function ProfilePage() {
   if (!user) redirect('/upload');
   return (
     <main>
-      <AccountHeader title="Profile" back="/" backLabel="All sounds" admin={user.role === 'admin' ? { waiting: await countWaiting() } : undefined} />
+      <AccountHeader title="Profile" back="/" backLabel="All sounds" />
       {canUpload(user.role) && <>
         <PublicName current={await publicName(user)} />
         <SoundList title="Your sounds" sounds={await listOwn(user)} empty="Sounds you add will be listed here." />
