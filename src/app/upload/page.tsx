@@ -6,7 +6,7 @@ import { SoundList } from '@/components/SoundList';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser, devLoginEnabled } from '@/lib/auth';
 import { listOwn } from '@/lib/catalog';
-import { publicName } from '@/lib/profiles';
+import { circleName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
 import { countWaiting } from '@/lib/users';
 
@@ -17,7 +17,7 @@ export default async function UploadPage() {
   const user = await currentUser();
   return (
     <main>
-      <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} profileName={user ? (canUpload(user.role) && await publicName(user)) || user.name : undefined} />
+      <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} profileName={user ? await circleName(user) : undefined} />
       {!user && (
         <div className="panel">
           <p className="lead">Want to add sounds?</p>
