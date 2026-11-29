@@ -19,7 +19,8 @@ export default async function ProfilePage() {
       <AccountHeader title="Profile" back="/" backLabel="All sounds" />
       {canUpload(user.role) && <>
         <PublicName current={await publicName(user)} />
-        <SoundList title="Your sounds" sounds={await listOwn(user)} empty="Sounds you add will be listed here." />
+        <h2 className="section">Your sounds</h2>
+        <SoundList sounds={await listOwn(user)} searchLabel="Search your sounds" empty="Sounds you add will be listed here." />
       </>}
       <h2 className="section">Your account</h2>
       <div className="panel">

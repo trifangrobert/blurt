@@ -17,7 +17,6 @@ a { color: inherit; }
 
 .brand { display: flex; align-items: center; gap: 4px; margin: 4px 0 18px; }
 .mark { width: 38px; height: 38px; margin-left: -6px; fill: var(--clay); }
-.to-upload { gap: 8px; margin-left: auto; } .to-upload svg { width: 18px; height: 18px; }
 h1, .wordmark { margin: 0; font: 500 32px/1.1 var(--serif); letter-spacing: -.02em; text-decoration: none; } h1 a { text-decoration: none; }
 
 .tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 0 12px; margin-top: calc(-8px - env(safe-area-inset-top)); background: var(--bg); }
@@ -96,16 +95,21 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .foot { display: flex; justify-content: center; gap: 24px; margin-top: 36px; font-size: 14px; color: var(--muted); } .foot a { padding: 12px 4px; }
 .prose h2 { padding-top: 14px; } .prose p { color: var(--muted); }
 .topbar { display: flex; justify-content: space-between; align-items: center; }
-.to-admin { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: 4px; color: var(--muted); }
-.to-admin .badge { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
-@media (max-width: 350px) { .brand:has(.to-admin) .to-upload { padding: 8px 14px; } .brand:has(.to-admin) .to-upload span { display: none; } }
+/* Home header: one set of controls, all the same height. */
+.to-upload { margin-left: auto; } .to-upload, .to-admin { gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; font-size: 15px; }
+.to-upload svg { width: 18px; height: 18px; } .to-admin svg { width: 22px; height: 22px; }
+.to-admin { position: relative; flex: none; margin-left: 8px; }
+.to-admin .badge { min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; font-weight: 600; }
+.to-profile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; text-decoration: none; } .brand .to-profile { margin-left: 8px; }
+.to-profile span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); font-size: 17px; text-transform: uppercase; }
+@media (hover: hover) { .to-upload:hover, .to-admin:hover { border-color: var(--bar); } .to-profile:hover span { background: color-mix(in srgb, var(--clay) 34%, var(--surface)); } }
+@media (max-width: 520px) { .to-admin { width: 44px; padding: 0; } .to-admin .label { display: none; }
+  .to-admin .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; box-shadow: 0 0 0 2px var(--bg); } }
+@media (max-width: 365px) { .brand:has(.to-admin) .to-upload { width: 44px; padding: 0; } .brand:has(.to-admin) .to-upload .label { display: none; } }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tabs { margin-bottom: 16px; } .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 11px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .tabs a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
-.play.small { width: 44px; height: 44px; } .search + audio + .note { margin-bottom: 12px; } .search + audio + .note:empty { display: block; margin: 0 0 12px; }
-.to-profile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -4px; text-decoration: none; }
-.brand .to-profile { margin-left: 4px; } .brand .to-admin + .to-profile { margin-left: 0; }
-.to-profile span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); text-transform: uppercase; }
+.play.small { width: 44px; height: 44px; } .managed .search { margin-bottom: 14px; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }

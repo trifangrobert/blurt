@@ -14,7 +14,7 @@ export default async function Home() {
     <main className="home">
       <header className="brand">
         <Mark /><h1>Blurt</h1>
-        <Link href="/upload" className="btn to-upload" aria-label="Upload"><UploadIcon /><span>Upload</span></Link>
+        <Link href="/upload" className="btn to-upload" aria-label="Upload"><UploadIcon /><span className="label">Upload</span></Link>
         {user?.role === 'admin' && <AdminLink waiting={await countWaiting()} />}
         {user && <ProfileLink name={await circleName(user)} />}
       </header>

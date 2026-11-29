@@ -19,11 +19,11 @@ export const listSounds = unstable_cache(
 export const findSound = async (slug: string) => (await listSounds()).find((s) => s.slug === slug) ?? null;
 export const changed = () => revalidateTag('sounds', { expire: 0 });
 
-export type Managed = { id: string; title: string };
-export type AdminSound = Managed & { slug: string; m4aUrl: string; by: string; author: string | null };
-const MANAGED = 'SELECT id, title FROM sounds', NEWEST = 'ORDER BY created_at DESC, id';
+/** Account names (`by`) are filled in for the admin only. */
+export type Managed = { id: string; title: string; slug: string; m4aUrl: string; by?: string; author?: string | null };
+const MANAGED = 'SELECT id, title, slug, m4a_url AS "m4aUrl" FROM sounds', NEWEST = 'ORDER BY created_at DESC, id';
 /** Admin only. Not cached and never public. */
-export const listAll = () => q<AdminSound>(
+export const listAll = () => q<Managed>(
   `SELECT s.id, s.title, s.slug, s.m4a_url AS "m4aUrl", s.uploaded_by AS by, p.public_name AS author FROM sounds s ${JOIN_NAME}
    ORDER BY s.created_at DESC, s.id`, [adminAccounts()]);
 /** One person's sounds. The admin's cover both logins and sounds from before roles existed. */
