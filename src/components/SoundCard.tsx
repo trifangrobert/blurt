@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
 import { toggleFavorite, useFavorites } from './favorites';
-import { HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
+import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import { Waveform } from './Waveform';
 
 // Only one sound plays at a time.
@@ -60,6 +60,17 @@ export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolea
     if ((tried || (mac && near)) && !mp4) load(sound.mp4Url, `${sound.slug}.mp4`, 'video/mp4').then(setMp4, () => setNote('Could not load the video.'));
   }, [tried, mac, near, mp4, sound]);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 8000); return () => clearTimeout(t); }, [note]);
+
+  // Close the fallback when the person taps elsewhere. The delay lets that tap
+  // land before the page shifts; a scroll ends in pointercancel, so it is ignored.
+  const close = () => { setTried(false); setNote(''); };
+  useEffect(() => {
+    if (!tried || full) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const away = (e: PointerEvent) => { if (!card.current?.contains(e.target as Node)) timer = setTimeout(close, 250); };
+    document.addEventListener('pointerup', away);
+    return () => { clearTimeout(timer); document.removeEventListener('pointerup', away); };
+  }, [tried, full]);
 
   function togglePlay() {
     const el = audio.current!;
@@ -129,6 +140,7 @@ export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolea
       <p className="note" role="status">{note}</p>
       {tried && <div className="fallback">
         <span>Didn’t work?</span>
+        {!full && <button className="close" aria-label="Close" onClick={close}><CloseIcon /></button>}
         <button disabled={!m4a} onClick={() => m4a && download(m4a)}>Save audio</button>
         <button disabled={!mp4} onClick={() => mp4 && download(mp4)}>Save video</button>
         <button onClick={copy}>Copy link</button>
