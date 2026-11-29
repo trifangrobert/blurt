@@ -21,8 +21,7 @@ export default async function UploadPage() {
       <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} />
       {!user && (
         <div className="panel">
-          {process.env.GOOGLE_CLIENT_ID && <a className="btn primary" href="/api/auth/google">Sign in with Google</a>}
-          {process.env.GITHUB_CLIENT_ID && <a className="btn" href="/api/auth/login">Sign in with GitHub</a>}
+          {process.env.GOOGLE_CLIENT_ID ? <a className="btn primary" href="/api/auth/google">Sign in with Google</a> : <p>Sign-in is not set up.</p>}
           {devLoginEnabled() && (
             <form method="post" action="/api/auth/dev">
               <label>Local test password<input name="password" type="password" autoComplete="current-password" required /></label>

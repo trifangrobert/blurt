@@ -1,5 +1,5 @@
 import { onVercel } from './env';
-import { adminIds, DEV_ID } from './roles';
+import { DEV_ID, ownerIds } from './roles';
 
-/** Every account that acts as the admin. The local login never counts on Vercel. */
-export const adminAccounts = () => [...adminIds(process.env.ADMIN_GITHUB_ID, process.env.ADMIN_GOOGLE_ID), ...(onVercel() ? [] : [DEV_ID])];
+/** Every account whose sounds are the admin's. The local login never counts on Vercel. */
+export const adminAccounts = () => [...ownerIds(process.env.ADMIN_GOOGLE_ID, process.env.ADMIN_GITHUB_ID), ...(onVercel() ? [] : [DEV_ID])];
