@@ -2,10 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Access } from '@/components/Access';
 import { AccountHeader } from '@/components/AccountHeader';
-import { SoundList } from '@/components/SoundList';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser, devLoginEnabled } from '@/lib/auth';
-import { listOwn } from '@/lib/catalog';
 import { circleName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
 import { countWaiting } from '@/lib/users';
@@ -38,10 +36,7 @@ export default async function UploadPage() {
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} role={user.role} />}
-      {user && canUpload(user.role) && <>
-        <UploadForm />
-        <SoundList title="Your sounds" sounds={await listOwn(user)} empty="Sounds you add will be listed here." />
-      </>}
+      {user && canUpload(user.role) && <UploadForm />}
     </main>
   );
 }

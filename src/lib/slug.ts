@@ -4,3 +4,5 @@ export function slugify(title: string): string {
 }
 // Case- and accent-insensitive search.
 export const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+/** Every word of the query appears somewhere, in any order. */
+export const matches = (text: string, query: string) => { const t = fold(text); return fold(query).split(/\s+/).every((word) => t.includes(word)); };

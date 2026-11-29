@@ -27,7 +27,7 @@ function download(file: File) {
 const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
 
 /** `full` always shows the fallback options; otherwise they appear after a share attempt. */
-export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolean }) {
+export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void }) {
   const favorite = useFavorites().includes(sound.id);
   const card = useRef<HTMLLIElement>(null), audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setPlaying] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(full);
@@ -122,7 +122,9 @@ export function SoundCard({ sound, full = false }: { sound: Sound; full?: boolea
       <div className="head">
         <div className="titles">
           <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
-          {sound.author && <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>}
+          {sound.author && (onAuthor
+            ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</button>
+            : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>)}
         </div>
         <button className="heart" aria-label={`Favorite ${sound.title}`} aria-pressed={favorite} onClick={() => toggleFavorite(sound.id)}><HeartIcon on={favorite} /></button>
       </div>
