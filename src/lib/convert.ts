@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import { CARD, renderCard } from './card';
+import type { Crop } from './crop';
 import { MAX_SECONDS, TOO_LONG, type Step } from './limits';
 import { peaks } from './waveform';
 
@@ -30,16 +31,18 @@ function ffmpeg(args: string[], timeoutMs: number): Promise<void> {
   });
 }
 
-export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: number };
+export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: number; /** Only the kept part, lossless, when something was cut away. */ cropped: Buffer | null };
 
-export async function convert(original: Buffer, title: string, onStep: (s: Step) => void = () => {}): Promise<Converted> {
+export async function convert(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> {
   const dir = await mkdtemp(path.join(tmpdir(), 'blurt-'));
   const f = (n: string) => path.join(dir, n);
   try {
     onStep('reading');
     await writeFile(f('in'), original);
+    // Tiny fades, so cutting in the middle of a sound does not click.
+    const cut = crop ? ['-af', `atrim=start=${crop.start.toFixed(6)}:end=${crop.end.toFixed(6)},asetpts=PTS-STARTPTS,afade=t=in:d=0.005,afade=t=out:st=${(crop.end - crop.start - 0.005).toFixed(6)}:d=0.005`] : [];
     try {
-      await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', f('in'), '-map', '0:a:0', '-vn', '-t', String(MAX_SECONDS + 1),
+      await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', f('in'), '-map', '0:a:0', '-vn', ...cut, '-t', String(MAX_SECONDS + 1),
         '-ac', String(CHANNELS), '-ar', String(RATE), '-f', 's16le', f('pcm')], 30_000);
     } catch (e) {
       console.error('decode failed', e);
@@ -52,6 +55,7 @@ export async function convert(original: Buffer, title: string, onStep: (s: Step)
 
     const raw = ['-f', 's16le', '-ar', String(RATE), '-ac', String(CHANNELS), '-i', f('pcm')];
     const aac = ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart'];
+    if (crop) await ffmpeg([...raw, '-c:a', 'flac', '-f', 'flac', f('cropped')], 30_000);
     onStep('card');
     await writeFile(f('card.png'), await renderCard(title, peaks(pcm, 46)));
     const d = seconds.toFixed(3);
@@ -63,7 +67,7 @@ export async function convert(original: Buffer, title: string, onStep: (s: Step)
       `color=c=0x141413:s=8x${CARD.waveHeight}:r=30[head];[1:v][head]overlay=x='${CARD.left}+${CARD.width}*t/${d}':y=${CARD.waveTop},format=yuv420p[v]`,
       '-map', '[v]', '-map', '0:a', '-t', d, '-c:v', 'libx264', '-profile:v', 'main', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '24', ...aac, f('out.mp4')], 120_000);
     const [m4a, mp4, image] = await Promise.all([readFile(f('out.m4a')), readFile(f('out.mp4')), readFile(f('out.jpg'))]);
-    return { m4a, mp4, image, durationMs: Math.round(seconds * 1000) };
+    return { m4a, mp4, image, cropped: crop ? await readFile(f('cropped')) : null, durationMs: Math.round(seconds * 1000) };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

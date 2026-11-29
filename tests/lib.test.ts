@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isCropped, moveEdge, parseCrop, wholeOrFirstPart } from '../src/lib/crop.ts';
 import { cleanName } from '../src/lib/names.ts';
 import { safeNext } from '../src/lib/next.ts';
 import { parseRange } from '../src/lib/range.ts';
@@ -43,4 +44,26 @@ test('public names', () => {
 test('after signing in, only pages on this site', () => {
   for (const ok of ['/', '/upload', '/profile/details', '/s/abc?x=1']) assert.equal(safeNext(ok), ok);
   for (const bad of ['//evil.example', '/\\evil.example', '/x\\y', '/\t/evil.example', '/\n/evil.example', '/.//evil.example', '/a/..//evil.example', 'https://evil.example', 'javascript:alert(1)', 'upload', '', ' /upload', '/api/auth/logout', '/signin', '/../api/x', '/' + 'x'.repeat(300), null, undefined, 5, ['/upload']]) assert.equal(safeNext(bad), '/', String(bad));
+});
+
+test('cropping keeps between 0.2 and 30 seconds', () => {
+  assert.deepEqual([wholeOrFirstPart(5), wholeOrFirstPart(30.3), wholeOrFirstPart(72)], [{ start: 0, end: 5 }, { start: 0, end: 30.3 }, { start: 0, end: 30 }]);
+  assert.deepEqual([isCropped({ start: 0, end: 5 }, 5), isCropped({ start: 0.1, end: 5 }, 5), isCropped({ start: 0, end: 4 }, 5)], [false, true, true]);
+  assert.deepEqual(moveEdge({ start: 0, end: 30 }, 'start', 20, 72), { start: 20, end: 30 });
+  assert.deepEqual(moveEdge({ start: 0, end: 30 }, 'end', 50, 72), { start: 20, end: 50 });
+  assert.deepEqual(moveEdge({ start: 40, end: 60 }, 'start', 10, 72), { start: 10, end: 40 });
+  assert.deepEqual(moveEdge({ start: 0, end: 5 }, 'start', 99, 5), { start: 4.8, end: 5 });
+  assert.deepEqual(moveEdge({ start: 2, end: 5 }, 'end', -1, 5), { start: 0, end: 0.2 });
+  for (let i = 0; i < 2000; i++) {
+    const seconds = 0.3 + Math.random() * 100;
+    let c = wholeOrFirstPart(seconds);
+    for (let k = 0; k < 5; k++) c = moveEdge(c, Math.random() < 0.5 ? 'start' : 'end', Math.random() * seconds * 1.4 - 5, seconds);
+    assert.ok(c.start >= 0 && c.end <= seconds + 0.001 && c.end - c.start >= 0.198 && c.end - c.start <= 30.501, JSON.stringify({ c, seconds }));
+  }
+});
+test('crops from an upload are checked', () => {
+  assert.equal(parseCrop(null, null), null);
+  assert.deepEqual(parseCrop('1.5', '31.5'), { start: 1.5, end: 31.5 });
+  assert.deepEqual(parseCrop('0.1', '30.4'), { start: 0.1, end: 30.4 });
+  for (const [a, b] of [['0', '31'], ['5', '5'], ['5', '4'], ['-1', '3'], ['0', null], [null, '3'], ['a', '3'], ['0', 'Infinity'], ['0', '1e1'], ['0', '0.1'], ['0:end=9', '3'], ['0', '3,volume=9'], ['', '']]) assert.equal(parseCrop(a, b), 'invalid', `${a} ${b}`);
 });

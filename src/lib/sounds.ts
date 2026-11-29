@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { changed, COLS } from './catalog';
 import { convert } from './convert';
+import type { Crop } from './crop';
 import { q } from './db';
 import type { Step } from './limits';
 import { newLinkId, slugify } from './slug';
@@ -8,8 +9,8 @@ import { putPrivate, putPublic, removePrivate, removePublic } from './storage';
 import type { Sound } from './types';
 
 /** The caller must refresh the list with changed() from a place that allows it. */
-export async function addSound(title: string, original: Buffer, by: { id: string; name: string }, onStep: (s: Step) => void = () => {}): Promise<Sound> {
-  const out = await convert(original, title, onStep);
+export async function addSound(title: string, original: Buffer, crop: Crop | null, by: { id: string; name: string }, onStep: (s: Step) => void = () => {}): Promise<Sound> {
+  const out = await convert(original, title, crop, onStep);
   onStep('saving');
   const id = randomUUID(), slug = newLinkId(), name = slugify(title);
   const urls: string[] = [];
@@ -22,7 +23,7 @@ export async function addSound(title: string, original: Buffer, by: { id: string
     return url;
   };
   try {
-    originalKey = await putPrivate(`originals/${id}`, original);
+    originalKey = await putPrivate(`originals/${id}`, out.cropped ?? original);
     const m4aUrl = await store('m4a', out.m4a, 'audio/mp4');
     const mp4Url = await store('mp4', out.mp4, 'video/mp4');
     const imageUrl = await store('jpg', out.image, 'image/jpeg');

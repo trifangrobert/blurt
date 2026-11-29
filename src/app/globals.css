@@ -113,7 +113,21 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tabs { margin-bottom: 16px; } .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 11px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .tabs a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
-.preview .player { margin-top: 0; } .preview .hint { margin-top: 8px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.crop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .crop-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; color: var(--muted); font-size: 14px; }
+.reset { min-height: 44px; margin: -10px 0; padding: 0 4px; border: 0; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--clay); text-underline-offset: 4px; }
+/* The bars sit between the middles of the two end positions of a grip. */
+.crop-wave { --grip: 24px; cursor: pointer; position: relative; min-width: 0; overflow: hidden; height: 84px; padding: 12px 0; border-radius: 18px; background: var(--sunken); }
+.crop-wave .bars { inset: 14px calc(var(--grip) / 2); } .crop-wave .bars i { width: 2px; }
+.panel .grip { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; appearance: none; pointer-events: none; touch-action: none; }
+.grip::-webkit-slider-runnable-track { height: 84px; background: none; } .grip::-moz-range-track { height: 84px; background: none; }
+.grip::-webkit-slider-thumb { appearance: none; width: 24px; height: 84px; border: 0; border-radius: 12px; background: radial-gradient(circle 8px at 50% 10px, var(--text) 7.5px, transparent 8px), radial-gradient(circle 8px at 50% 74px, var(--text) 7.5px, transparent 8px), linear-gradient(var(--text), var(--text)) center / 3px 100% no-repeat; pointer-events: auto; cursor: ew-resize; }
+.grip::-moz-range-thumb { width: 24px; height: 84px; border: 0; border-radius: 12px; background: radial-gradient(circle 8px at 50% 10px, var(--text) 7.5px, transparent 8px), radial-gradient(circle 8px at 50% 74px, var(--text) 7.5px, transparent 8px), linear-gradient(var(--text), var(--text)) center / 3px 100% no-repeat; pointer-events: auto; cursor: ew-resize; }
+.grip:focus-visible { outline: none; } .grip:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: -2px; }
+.head-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); opacity: .55; pointer-events: none; }
+.listen { display: flex; align-items: center; gap: 12px; }
+.listen .keeps { flex: 1 1 0; min-width: 0; text-align: right; }
+.final { min-width: 0; padding: 14px; border-radius: 18px; background: var(--bg); box-shadow: none; } .panel .final .author { min-height: 0; margin-top: 6px; }
 .panel .wave input { min-height: 0; padding: 0; border: 0; }
 .me { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; } .me div { min-width: 0; } .me h1 { font-size: 28px; overflow-wrap: anywhere; } .me p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 .face { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); font: 500 28px/1 var(--serif); text-transform: uppercase; }

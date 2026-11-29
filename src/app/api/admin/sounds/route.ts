@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { changed } from '@/lib/catalog';
 import { BadAudio } from '@/lib/convert';
+import { parseCrop } from '@/lib/crop';
 import { guard } from '@/lib/guard';
 import { MAX_BYTES } from '@/lib/limits';
 import { addSound } from '@/lib/sounds';
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   const title = rawTitle.replace(/\s+/g, ' ').trim();
   if (!title || title.length > 80) return fail('Titles must be 1 to 80 characters.', 400);
   if (!file.size || file.size > MAX_BYTES) return fail('Files can be at most 4 MB.', 413);
+  const crop = parseCrop(form!.get('start'), form!.get('end'));
+  if (crop === 'invalid') return fail('Choose between 0.2 and 30 seconds to keep.', 400);
   if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
   const original = Buffer.from(await file.arrayBuffer());
 
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
       // If the browser goes away, keep working so storage and database stay consistent.
       const send = (o: unknown) => { try { controller.enqueue(lines.encode(JSON.stringify(o) + '\n')); } catch {} };
       try {
-        send({ sound: await addSound(title, original, user, (step) => send({ step })) });
+        send({ sound: await addSound(title, original, crop, user, (step) => send({ step })) });
       } catch (e) {
         if (!(e instanceof BadAudio)) console.error('upload failed', e);
         send({ error: e instanceof BadAudio ? e.message : 'Something went wrong while adding the sound.' });
