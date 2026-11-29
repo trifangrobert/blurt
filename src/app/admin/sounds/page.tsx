@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AccountHeader } from '@/components/AccountHeader';
-import { AdminTabs } from '@/components/AdminTabs';
+import { AdminTabs } from '@/components/Tabs';
 import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
 import { listAll } from '@/lib/catalog';
@@ -18,7 +18,7 @@ export default async function AdminSoundsPage() {
   return (
     <main>
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />
-      <AdminTabs current="sounds" waiting={await countWaiting()} />
+      <AdminTabs current="/admin/sounds" waiting={await countWaiting()} />
       <SoundList sounds={await listAll()} searchLabel="Search title or person" empty="No sounds yet." />
     </main>
   );
