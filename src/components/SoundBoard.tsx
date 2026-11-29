@@ -33,7 +33,7 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
         </div>
         {author && <div className="filters"><button className="chip" aria-label={`Show everyone, not only ${author}`} onClick={() => setAuthor(null)}>{author}<CloseIcon /></button></div>}
       </div>
-      {sounds.length > 1 && <div className="sort"><span>{shown.length} {shown.length === 1 ? 'sound' : 'sounds'}</span><select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select></div>}
+      {sounds.length > 1 && <div className="sort"><select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select></div>}
       <ul className="list">{shown.map((s) => <SoundCard key={s.id} sound={s} onAuthor={showAuthor} />)}</ul>
       {!shown.length && <p className="empty">{!sounds.length ? 'No sounds yet.' : onlyLiked && !needle && !author ? 'Tap the heart on a sound to keep it here.' : 'No sounds match.'}</p>}
     </>

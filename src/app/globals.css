@@ -136,7 +136,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .face { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); font: 500 28px/1 var(--serif); text-transform: uppercase; }
 .add { display: flex; gap: 8px; margin-top: 18px; } .add svg { width: 18px; height: 18px; }
 .account { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .account .btn { white-space: nowrap; } .who { min-width: 0; overflow-wrap: anywhere; }
-.sort { display: flex; justify-content: space-between; align-items: center; margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
+.sort { display: flex; justify-content: flex-end; align-items: center; margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
 .sort select { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .btn.icon { flex: none; width: 46px; padding: 0; } .btn.icon svg { width: 20px; height: 20px; }
 .rename { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; } .rename input { min-width: 0; min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 16px; } .rename .hint { grid-column: 1 / -1; margin: 0; }
