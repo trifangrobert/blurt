@@ -33,7 +33,13 @@ function ffmpeg(args: string[], timeoutMs: number): Promise<void> {
 
 export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: number; /** Only the kept part, lossless, when something was cut away. */ cropped: Buffer | null };
 
-export async function convert(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> {
+/** Draws the card and video again for a new title. Takes the stored file, which is FLAC when it was cropped. */
+export async function remake(stored: Buffer, title: string): Promise<{ mp4: Buffer; image: Buffer }> {
+  return work(stored, title, null, () => {}, true);
+}
+export const convert = (original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> => work(original, title, crop, onStep, false);
+
+async function work(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void, ours: boolean): Promise<Converted> {
   const dir = await mkdtemp(path.join(tmpdir(), 'blurt-'));
   const f = (n: string) => path.join(dir, n);
   try {
@@ -42,7 +48,7 @@ export async function convert(original: Buffer, title: string, crop: Crop | null
     // Tiny fades, so cutting in the middle of a sound does not click.
     const cut = crop ? ['-af', `atrim=start=${crop.start.toFixed(6)}:end=${crop.end.toFixed(6)},asetpts=PTS-STARTPTS,afade=t=in:d=0.005,afade=t=out:st=${(crop.end - crop.start - 0.005).toFixed(6)}:d=0.005`] : [];
     try {
-      await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', f('in'), '-map', '0:a:0', '-vn', ...cut, '-t', String(MAX_SECONDS + 1),
+      await ffmpeg(['-protocol_whitelist', 'file', '-format_whitelist', ours ? `${FORMATS},flac` : FORMATS, '-i', f('in'), '-map', '0:a:0', '-vn', ...cut, '-t', String(MAX_SECONDS + 1),
         '-ac', String(CHANNELS), '-ar', String(RATE), '-f', 's16le', f('pcm')], 30_000);
     } catch (e) {
       console.error('decode failed', e);

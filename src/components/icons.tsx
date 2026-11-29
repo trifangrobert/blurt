@@ -7,6 +7,8 @@ export const PauseIcon = () => <Svg fill><rect x="6.5" y="5" width="4" height="1
 const HEART = 'M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.6C19.500 15.400 12 20 12 20z';
 export const HeartIcon = ({ on }: { on: boolean }) => <Svg fill={on}><path d={HEART} /></Svg>;
 export const ShareIcon = () => <Svg><path d="M7 17 17 7M8.500 7H17v8.500" /></Svg>;
+export const PencilIcon = () => <Svg><path d="M4.500 19.500l1-4L16 5l3 3L8.500 18.500zM13.500 7.500l3 3" /></Svg>;
+export const BinIcon = () => <Svg><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.500v5.500M13.700 10.500v5.500" /></Svg>;
 export const SearchIcon = () => <Svg><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></Svg>;
 export const LinkIcon = () => <Svg><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1" /></Svg>;
 export const BackIcon = () => <Svg><path d="M19 12H5m6-6-6 6 6 6" /></Svg>;

@@ -1,8 +1,8 @@
 // Public outputs and private originals are separate stores: a Vercel Blob
 // store is entirely public or entirely private. Locally both are folders.
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { del, put } from '@vercel/blob';
+import { del, get, put } from '@vercel/blob';
 import { onVercel } from './env';
 
 const YEAR = 31_536_000;
@@ -31,6 +31,13 @@ export async function putPrivate(key: string, body: Buffer): Promise<string> {
   if (t) await put(key, body, { access: 'private', contentType: 'application/octet-stream', token: t, addRandomSuffix: false });
   else await writeLocal(LOCAL_PRIVATE(), key, body);
   return key;
+}
+export async function readPrivate(key: string): Promise<Buffer> {
+  const t = token('PRIVATE');
+  if (!t) return readFile(path.join(LOCAL_PRIVATE(), key));
+  const found = await get(key, { access: 'private', token: t });
+  if (!found?.stream) throw new Error(`no private file ${key}`);
+  return Buffer.from(await new Response(found.stream).arrayBuffer());
 }
 export async function removePublic(urls: string[]): Promise<void> {
   if (!urls.length) return;
