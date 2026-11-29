@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import type { Crop } from '@/lib/crop';
-import { MAX_BYTES, MAX_SECONDS } from '@/lib/limits';
+import { MAX_BYTES, MAX_DECODED_SECONDS, MAX_PICKED_BYTES, MAX_SECONDS } from '@/lib/limits';
 import { CropEditor } from './CropEditor';
+import { cutToWav } from './cut';
 import { durationOf, uploadSound, type Progress } from './upload';
 
 export function UploadForm({ author }: { author: string | null }) {
@@ -23,10 +24,15 @@ export function UploadForm({ author }: { author: string | null }) {
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    if (preview && crop.current) { data.set('start', String(crop.current.start)); data.set('end', String(crop.current.end)); }
+    const part = crop.current, big = preview && preview.file.size > MAX_BYTES ? preview : null;
+    if (preview && part && !big) { data.set('start', String(part.start)); data.set('end', String(part.end)); }
     cancelled.current = false;
-    setBusy(true); setUploading(true); setMessage(''); setAdded(null); setProgress({ label: 'Uploading', percent: 0 });
+    setBusy(true); setUploading(true); setMessage(''); setAdded(null); setProgress({ label: big ? 'Cutting' : 'Uploading', percent: 0 });
     try {
+      if (big) {
+        const small = await cutToWav(big.file, part ?? { start: 0, end: big.seconds }).catch(() => { throw new Error('This browser could not cut the file. Try one under 4 MB.'); });
+        data.set('file', small);
+      }
       const sound = await uploadSound(data, setProgress);
       await fetch('/api/admin/refresh', { method: 'POST' }).catch(() => {});
       if (cancelled.current) {
@@ -41,9 +47,12 @@ export function UploadForm({ author }: { author: string | null }) {
   async function check(file: File | null) {
     picked.current = file; crop.current = null; setPreview(null); setProblem(''); setMessage(''); setAdded(null);
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem('Files can be at most 4 MB.');
+    if (file.size > MAX_PICKED_BYTES) return setProblem('Files can be at most 50 MB.');
     const seconds = await durationOf(file);
-    if (picked.current !== file || seconds === null) return;
+    if (picked.current !== file) return;
+    const big = file.size > MAX_BYTES;
+    if (seconds === null) { if (big) setProblem('This browser cannot open the file, so it can be at most 4 MB.'); return; }
+    if (big && seconds > MAX_DECODED_SECONDS) return setProblem('Files over 4 MB can be at most 15 minutes long.');
     setPreview({ file, seconds });
   }
   function clear() { form.current?.reset(); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setProblem(''); }
@@ -57,7 +66,7 @@ export function UploadForm({ author }: { author: string | null }) {
   return (
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 4 MB. You keep up to {MAX_SECONDS} seconds of it.<input name="file" type="file" accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required aria-invalid={Boolean(problem)} onChange={(e) => check(e.target.files?.[0] ?? null)} /></label>
+        <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input name="file" type="file" accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required aria-invalid={Boolean(problem)} onChange={(e) => check(e.target.files?.[0] ?? null)} /></label>
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} title={title} author={author} onCrop={onCrop} /></fieldset>}
         <div className="actions">
           <button className="btn primary" disabled={busy || Boolean(problem)}>Add sound</button>
