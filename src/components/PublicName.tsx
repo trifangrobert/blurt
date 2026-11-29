@@ -16,7 +16,7 @@ export function PublicName({ current }: { current: string | null }) {
   return (
     <form className="panel" onSubmit={save}>
       <label>Your public name<input value={name} maxLength={MAX_NAME} placeholder="Not shown" autoComplete="nickname" onChange={(e) => setName(e.target.value)} /></label>
-      <p className="hint">Everyone sees this on the sounds you added. Leave it empty to stay hidden.</p>
+      <p className="hint">Optional. Everyone sees this on the sounds you added. Leave it empty to stay hidden.</p>
       <button className="btn" disabled={busy || name.trim() === (current ?? '')}>Save name</button>
       <p role="status">{message}</p>
     </form>

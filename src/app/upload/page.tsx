@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Access } from '@/components/Access';
-import { AccountHeader, SignOut } from '@/components/AccountHeader';
-import { PublicName } from '@/components/PublicName';
+import { AccountHeader } from '@/components/AccountHeader';
 import { SoundList } from '@/components/SoundList';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser, devLoginEnabled } from '@/lib/auth';
@@ -18,7 +17,7 @@ export default async function UploadPage() {
   const user = await currentUser();
   return (
     <main>
-      <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} />
+      <AccountHeader title="Add sounds" back="/" backLabel="All sounds" admin={user?.role === 'admin' ? { waiting: await countWaiting() } : undefined} profileName={user ? (canUpload(user.role) && await publicName(user)) || user.name : undefined} />
       {!user && (
         <div className="panel">
           <p className="lead">Want to add sounds?</p>
@@ -42,10 +41,7 @@ export default async function UploadPage() {
       {user && canUpload(user.role) && <>
         <UploadForm />
         <SoundList title="Your sounds" sounds={await listOwn(user)} empty="Sounds you add will be listed here." />
-        <h2 className="section">Your name</h2>
-        <PublicName current={await publicName(user)} />
       </>}
-      {user && <SignOut name={user.name} />}
     </main>
   );
 }
