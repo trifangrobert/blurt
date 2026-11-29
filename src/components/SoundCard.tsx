@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
-import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
+import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon, ShareIcon } from './icons';
 import { useLikes } from './Likes';
 import { Waveform } from './Waveform';
 
@@ -25,6 +25,7 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+const short = (n: number) => new Intl.NumberFormat('en', { notation: 'compact' }).format(n);
 const many = (n: number, what: string) => `${n.toLocaleString('en')} ${what}${n === 1 ? '' : 's'}`;
 
 const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
@@ -137,18 +138,27 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
   const seconds = sound.durationMs / 1000;
   const clock = `${Math.floor(Math.round(seconds) / 60)}:${String(Math.max(1, Math.round(seconds)) % 60).padStart(2, '0')}`;
 
+  // Beside the author, or beside the heart when there is none, so it never adds a line.
+  const numbers = stats.plays + stats.shares > 0 && (
+    <p className="stats">
+      {stats.plays > 0 && <span role="img" aria-label={many(stats.plays, 'play')} title={many(stats.plays, 'play')}><PlayIcon />{short(stats.plays)}</span>}
+      {stats.shares > 0 && <span role="img" aria-label={many(stats.shares, 'share')} title={many(stats.shares, 'share')}><ShareIcon />{short(stats.shares)}</span>}
+    </p>
+  );
+
   return (
     <li className="card" id={`sound-${sound.id}`} ref={card}>
       <div className="head">
-        <div className="titles">
-          <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
-          {sound.author && (onAuthor
-            ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</button>
-            : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span>Added by {sound.author}</p>)}
-          {stats.plays + stats.shares > 0 && <p className="stats">{[stats.plays > 0 && many(stats.plays, 'play'), stats.shares > 0 && many(stats.shares, 'share')].filter(Boolean).join(' · ')}</p>}
-        </div>
+        <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
+        {!sound.author && numbers}
         <button className="heart" aria-label={`Like ${sound.title}${likeCount ? `, ${many(likeCount, 'like')}` : ''}`} aria-pressed={liked} onClick={like}>{likeCount > 0 && <span>{likeCount}</span>}<HeartIcon on={liked} /></button>
       </div>
+      {sound.author && <div className="meta">
+        {onAuthor
+          ? <button className="author" aria-label={`Added by ${sound.author}, show only their sounds`} onClick={() => onAuthor(sound.author!)}><span aria-hidden="true">{[...sound.author][0]}</span><b>Added by {sound.author}</b></button>
+          : <p className="author"><span aria-hidden="true">{[...sound.author][0]}</span><b>Added by {sound.author}</b></p>}
+        {numbers}
+      </div>}
       <div className="player">
         <button className="play" aria-label={`${isPlaying ? 'Pause' : 'Play'} ${sound.title}`} onClick={togglePlay}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
         <Waveform file={m4a} audio={audio} duration={seconds} title={sound.title} />
