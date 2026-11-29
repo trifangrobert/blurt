@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Mark } from '@/components/icons';
+import { BackIcon, Mark } from '@/components/icons';
 import { Admin } from '@/components/Admin';
 import { currentUser, devLoginEnabled } from '@/lib/auth';
 import { listSounds } from '@/lib/catalog';
@@ -12,6 +12,7 @@ export default async function AdminPage() {
   const user = await currentUser();
   return (
     <main>
+      <Link href="/" className="to-home"><BackIcon />All sounds</Link>
       <header className="brand"><Mark /><h1><Link href="/">Blurt</Link> admin</h1></header>
       {user ? <Admin name={user.name} sounds={await listSounds()} /> : (
         <div className="panel">
