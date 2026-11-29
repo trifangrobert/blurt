@@ -98,6 +98,9 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .topbar { display: flex; justify-content: space-between; align-items: center; }
 .to-admin { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); text-decoration: none; }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tabs { margin-bottom: 16px; } .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 11px; color: var(--muted); font-size: 15px; text-decoration: none; }
+.tabs a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
+.play.small { width: 44px; height: 44px; } .search + audio + .note { margin-bottom: 12px; } .search + audio + .note:empty { display: block; margin: 0 0 12px; }
 .top-links { display: flex; align-items: center; gap: 12px; }
 .to-profile { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -4px; text-decoration: none; }
 .brand .to-profile { margin-left: 4px; }
