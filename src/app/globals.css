@@ -109,6 +109,12 @@ input[aria-invalid=true] { border-color: var(--clay); }
 .badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--clay); color: #141413; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tabs { margin-bottom: 16px; } .tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 11px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .tabs a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 20 19 / .12); }
+.preview .player { margin-top: 0; } .preview .hint { margin-top: 8px; }
+.panel .wave input { min-height: 0; padding: 0; border: 0; }
+.me { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; } .me div { min-width: 0; } .me h1 { font-size: 28px; overflow-wrap: anywhere; } .me p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.face { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--clay) 22%, var(--surface)); font: 500 28px/1 var(--serif); text-transform: uppercase; }
+.add { display: flex; gap: 8px; margin-top: 18px; } .add svg { width: 18px; height: 18px; }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .account .btn { white-space: nowrap; } .who { min-width: 0; overflow-wrap: anywhere; }
 .play.small { width: 44px; height: 44px; } .managed .search { margin-bottom: 14px; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }

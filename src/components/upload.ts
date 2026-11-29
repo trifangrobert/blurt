@@ -30,12 +30,12 @@ export function uploadSound(data: FormData, onProgress: (p: Progress) => void): 
     };
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress({ label: 'Uploading', percent: (e.loaded / e.total) * UPLOAD_END }); };
     xhr.onprogress = () => { if (xhr.status === 200) read(); };
-    xhr.onerror = () => reject(new Error('Network error. Check the list below before trying again.'));
+    xhr.onerror = () => reject(new Error('Network error. Check your profile before trying again.'));
     xhr.onload = () => {
       if (xhr.status === 200) {
         read();
         if (sound) { onProgress({ label: 'Done', percent: 100 }); resolve(sound); }
-        else reject(new Error(error ?? 'The connection ended early. Check the list below.'));
+        else reject(new Error(error ?? 'The connection ended early. Check your profile.'));
         return;
       }
       let message = `Failed (${xhr.status})`;

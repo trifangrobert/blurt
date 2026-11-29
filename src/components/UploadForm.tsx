@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { MAX_BYTES, MAX_SECONDS, TOO_LONG } from '@/lib/limits';
+import { FilePreview } from './FilePreview';
 import { durationOf, uploadSound, type Progress } from './upload';
 
 export function UploadForm() {
@@ -11,6 +12,7 @@ export function UploadForm() {
   const [message, setMessage] = useState(''), [added, setAdded] = useState<{ title: string; slug: string } | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null), [problem, setProblem] = useState('');
   const picked = useRef<File | null>(null);
+  const [preview, setPreview] = useState<{ file: File; seconds: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null), cancelled = useRef(false);
   const [uploading, setUploading] = useState(false), [cancelling, setCancelling] = useState(false);
@@ -33,13 +35,15 @@ export function UploadForm() {
   }
   // Check the file as soon as it is picked, instead of after uploading it.
   async function check(file: File | null) {
-    picked.current = file; setProblem(''); setMessage(''); setAdded(null);
+    picked.current = file; setPreview(null); setProblem(''); setMessage(''); setAdded(null);
     if (!file) return;
     if (file.size > MAX_BYTES) return setProblem('Files can be at most 4 MB.');
     const seconds = await durationOf(file);
-    if (picked.current === file && seconds !== null && seconds > MAX_SECONDS + 0.5) setProblem(TOO_LONG);
+    if (picked.current !== file || seconds === null) return;
+    setPreview({ file, seconds });
+    if (seconds > MAX_SECONDS + 0.5) setProblem(TOO_LONG);
   }
-  function clear() { form.current?.reset(); setDirty(false); picked.current = null; setProblem(''); }
+  function clear() { form.current?.reset(); setDirty(false); picked.current = null; setPreview(null); setProblem(''); }
   // Cutting the connection would not reliably stop the server, or could stop it
   // before it cleans up. So let the upload finish, then remove it.
   function cancel() {
@@ -51,6 +55,7 @@ export function UploadForm() {
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} /></label>
         <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to {MAX_SECONDS} seconds and 4 MB<input name="file" type="file" accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required aria-invalid={Boolean(problem)} onChange={(e) => check(e.target.files?.[0] ?? null)} /></label>
+        {preview && <FilePreview key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} />}
         <div className="actions">
           <button className="btn primary" disabled={busy || Boolean(problem)}>Add sound</button>
           <button type="button" className="btn" disabled={cancelling || (!dirty && !uploading)} onClick={cancel}>Cancel</button>

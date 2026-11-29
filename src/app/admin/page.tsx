@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AccountHeader } from '@/components/AccountHeader';
-import { AdminTabs } from '@/components/AdminTabs';
+import { AdminTabs } from '@/components/Tabs';
 import { People } from '@/components/People';
 import { currentUser } from '@/lib/auth';
 import { circleName } from '@/lib/profiles';
@@ -18,7 +18,7 @@ export default async function AdminPage() {
   return (
     <main>
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />
-      <AdminTabs current="people" waiting={waiting.length} />
+      <AdminTabs current="/admin" waiting={waiting.length} />
       <People title="Requests" people={waiting} empty="No requests waiting." />
       <People title="People" people={people.filter((p) => p.status !== 'pending')} empty="Nobody yet. Friends can request access on the Add sounds page." />
     </main>
