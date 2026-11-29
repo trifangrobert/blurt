@@ -6,6 +6,7 @@ export const PlayIcon = () => <Svg fill><path d="M8 5.3v13.4c0 .8.9 1.3 1.6.8l10
 export const PauseIcon = () => <Svg fill><rect x="6.5" y="5" width="4" height="14" rx="1.3" /><rect x="13.5" y="5" width="4" height="14" rx="1.3" /></Svg>;
 const HEART = 'M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.6C19.500 15.400 12 20 12 20z';
 export const HeartIcon = ({ on }: { on: boolean }) => <Svg fill={on}><path d={HEART} /></Svg>;
+export const ShareIcon = () => <Svg><path d="M7 17 17 7M8.500 7H17v8.500" /></Svg>;
 export const SearchIcon = () => <Svg><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></Svg>;
 export const LinkIcon = () => <Svg><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1" /></Svg>;
 export const BackIcon = () => <Svg><path d="M19 12H5m6-6-6 6 6 6" /></Svg>;
