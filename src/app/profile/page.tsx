@@ -6,6 +6,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
 import { listOwn } from '@/lib/catalog';
+import { signInUrl } from '@/lib/next';
 import { canUpload } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
@@ -13,8 +14,8 @@ export const metadata: Metadata = { title: 'Your sounds', robots: { index: false
 
 export default async function ProfileSoundsPage() {
   const user = await currentUser();
-  if (!user) redirect('/upload');
-  if (!canUpload(user.role)) redirect('/profile/details');
+  if (!user) redirect(signInUrl('/profile'));
+  if (!canUpload(user.role)) redirect('/profile/liked');
   return (
     <main>
       <ProfileHeader user={user} current="/profile" />

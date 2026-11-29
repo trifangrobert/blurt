@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Access } from '@/components/Access';
 import { AccountHeader } from '@/components/AccountHeader';
+import { SignIn } from '@/components/SignIn';
 import { UploadForm } from '@/components/UploadForm';
-import { currentUser, devLoginEnabled } from '@/lib/auth';
+import { currentUser } from '@/lib/auth';
 import { circleName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
 
@@ -24,17 +25,11 @@ export default async function UploadPage() {
             <li>Once the admin approves you, come back here to upload.</li>
           </ol>
           <p className="hint">The admin will see your name, picture and email. You don’t need an account to listen or share.</p>
-          {process.env.GOOGLE_CLIENT_ID ? <a className="btn primary" href="/api/auth/google">Sign in with Google</a> : <p>Sign-in is not set up.</p>}
-          {devLoginEnabled() && (
-            <form method="post" action="/api/auth/dev">
-              <label>Local test password<input name="password" type="password" autoComplete="current-password" required /></label>
-              <button className="btn primary">Sign in</button>
-            </form>
-          )}
+          <SignIn next="/upload" />
           <p className="hint"><Link href="/privacy">Privacy</Link></p>
         </div>
       )}
-      {user && !canUpload(user.role) && <Access id={user.id} role={user.role} />}
+      {user && !canUpload(user.role) && <Access id={user.id} request={user.request} />}
       {user && canUpload(user.role) && <UploadForm />}
     </main>
   );

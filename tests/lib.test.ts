@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanName } from '../src/lib/names.ts';
+import { safeNext } from '../src/lib/next.ts';
 import { parseRange } from '../src/lib/range.ts';
 import { fold, matches, newLinkId, slugify } from '../src/lib/slug.ts';
 import { peaks } from '../src/lib/waveform.ts';
@@ -37,4 +38,9 @@ test('public names', () => {
   assert.equal(cleanName('  Robert   T. '), 'Robert T.');
   assert.equal(cleanName('Ștefan-Ion'), 'Ștefan-Ion');
   for (const bad of ['', '   ', '...', 'x'.repeat(25), '<b>x</b>', 'a\u202Eb', 'a\u200Bb', 5, null]) assert.equal(cleanName(bad), null);
+});
+
+test('after signing in, only pages on this site', () => {
+  for (const ok of ['/', '/upload', '/profile/details', '/s/abc?x=1']) assert.equal(safeNext(ok), ok);
+  for (const bad of ['//evil.example', '/\\evil.example', '/x\\y', '/\t/evil.example', '/\n/evil.example', '/.//evil.example', '/a/..//evil.example', 'https://evil.example', 'javascript:alert(1)', 'upload', '', ' /upload', '/api/auth/logout', '/signin', '/../api/x', '/' + 'x'.repeat(300), null, undefined, 5, ['/upload']]) assert.equal(safeNext(bad), '/', String(bad));
 });
