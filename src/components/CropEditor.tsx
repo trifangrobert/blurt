@@ -62,12 +62,12 @@ export function CropEditor({ file, seconds, title, author, onCrop }: { file: Fil
   }
   function move(edge: 'start' | 'end', to: number) {
     const next = moveEdge(crop, edge, to, seconds);
-    // Moved by hand: listen from there.
-    listen.current?.pause();
-    seek(next[edge]);
     apply(next);
   }
   function apply(next: Crop) {
+    // Listening starts at the left edge, unless the person taps somewhere else.
+    listen.current?.pause();
+    seek(next.start);
     cancelAnimationFrame(frame.current);
     audio.current?.pause();
     if (audio.current) audio.current.currentTime = next.start;
@@ -92,7 +92,7 @@ export function CropEditor({ file, seconds, title, author, onCrop }: { file: Fil
         <button type="button" className="play small" aria-label={listening ? 'Pause whole file' : 'Play whole file'} onClick={toggleListen}>{listening ? <PauseIcon /> : <PlayIcon />}</button>
         <span className="time">{clock(head)} / {clock(seconds)}</span>
         <span className="time keeps">Keeps {clock(crop.start)} – {clock(crop.end)}</span>
-        <audio ref={listen} src={url} preload="auto" onPlay={() => { setListening(true); cancelAnimationFrame(listenFrame.current); follow(); }} onPause={(e) => { setListening(false); cancelAnimationFrame(listenFrame.current); setHead(e.currentTarget.currentTime); }} onEnded={() => { setListening(false); cancelAnimationFrame(listenFrame.current); seek(0); }} />
+        <audio ref={listen} src={url} preload="auto" onPlay={() => { setListening(true); cancelAnimationFrame(listenFrame.current); follow(); }} onPause={(e) => { setListening(false); cancelAnimationFrame(listenFrame.current); if (!e.currentTarget.ended) setHead(e.currentTarget.currentTime); }} onEnded={() => { setListening(false); cancelAnimationFrame(listenFrame.current); seek(crop.start); }} />
       </div>
 
       <div className="crop-head"><span>How it will look</span></div>
