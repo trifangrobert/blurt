@@ -5,6 +5,7 @@ import path from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import { CARD, renderCard } from './card';
 import type { Crop } from './crop';
+import { gainFilter, gainFor, parseLevel } from './loudness';
 import { MAX_SECONDS, TOO_LONG, type Step } from './limits';
 import { peaks } from './waveform';
 
@@ -15,31 +16,32 @@ const RATE = 44_100, CHANNELS = 2, BYTES_PER_SECOND = RATE * CHANNELS * 2;
 // ffmpeg reads MP4, M4A and MOV with one demuxer, listed under all its names.
 const FORMATS = 'mp3,wav,ogg,mov,mp4,m4a,3gp,3g2,mj2';
 
-function ffmpeg(args: string[], timeoutMs: number): Promise<void> {
+/** Gives back the end of what ffmpeg printed. */
+function ffmpeg(args: string[], timeoutMs: number, log = 'error'): Promise<string> {
   const bin = ffmpegStatic as unknown as string | null;
   if (!bin) throw new Error('ffmpeg binary not found');
   return new Promise((resolve, reject) => {
-    const p = spawn(bin, ['-nostdin', '-hide_banner', '-v', 'error', '-y', ...args], { stdio: ['ignore', 'ignore', 'pipe'], env: {} as NodeJS.ProcessEnv });
+    const p = spawn(bin, ['-nostdin', '-hide_banner', '-v', log, '-y', ...args], { stdio: ['ignore', 'ignore', 'pipe'], env: {} as NodeJS.ProcessEnv });
     let err = '';
     const timer = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
-    p.stderr!.on('data', (d) => { if (err.length < 4000) err += d; });
+    p.stderr!.on('data', (d) => { err = (err + d).slice(-4000); });
     p.on('error', (e) => { clearTimeout(timer); reject(e); });
     p.on('close', (code, signal) => {
       clearTimeout(timer);
-      if (code === 0) resolve(); else reject(new Error(`ffmpeg ${signal ?? code}: ${err.trim()}`));
+      if (code === 0) resolve(err); else reject(new Error(`ffmpeg ${signal ?? code}: ${err.trim()}`));
     });
   });
 }
 
 export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: number; /** Only the kept part, lossless, when something was cut away. */ cropped: Buffer | null };
 
-/** Draws the card and video again for a new title. Takes the stored file, which is FLAC when it was cropped. */
-export async function remake(stored: Buffer, title: string): Promise<{ mp4: Buffer; image: Buffer }> {
-  return work(stored, title, null, () => {}, true);
+/** Makes the files again from the stored one, which is FLAC when it was cropped. `even` is whether to even out the loudness. */
+export async function remake(stored: Buffer, title: string, even: boolean): Promise<Converted> {
+  return work(stored, title, null, () => {}, true, even);
 }
-export const convert = (original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> => work(original, title, crop, onStep, false);
+export const convert = (original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> => work(original, title, crop, onStep, false, true);
 
-async function work(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void, ours: boolean): Promise<Converted> {
+async function work(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void, ours: boolean, even: boolean): Promise<Converted> {
   const dir = await mkdtemp(path.join(tmpdir(), 'blurt-'));
   const f = (n: string) => path.join(dir, n);
   try {
@@ -59,13 +61,24 @@ async function work(original: Buffer, title: string, crop: Crop | null, onStep: 
     if (seconds < 0.1) throw new BadAudio('That sound is empty or too short.');
     if (seconds > MAX_SECONDS + 0.5) throw new BadAudio(TOO_LONG);
 
-    const raw = ['-f', 's16le', '-ar', String(RATE), '-ac', String(CHANNELS), '-i', f('pcm')];
+    const from = (name: string) => ['-f', 's16le', '-ar', String(RATE), '-ac', String(CHANNELS), '-i', f(name)];
     const aac = ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart'];
-    if (crop) await ffmpeg([...raw, '-c:a', 'flac', '-f', 'flac', f('cropped')], 30_000);
+    // What we keep stays as loud as it was, so the target can change later.
+    if (crop) await ffmpeg([...from('pcm'), '-c:a', 'flac', '-f', 'flac', f('cropped')], 30_000);
     onStep('card');
     await writeFile(f('card.png'), await renderCard(title, peaks(pcm, 46)));
     const d = seconds.toFixed(3);
     onStep('audio');
+    let raw = from('pcm');
+    if (even) {
+      // The meter needs 0.4 seconds, so short sounds are measured repeated.
+      const repeat = seconds < 1 ? ['-stream_loop', String(Math.ceil(2 / seconds))] : [];
+      const gain = gainFor(parseLevel(await ffmpeg([...repeat, ...raw, '-af', 'ebur128=peak=sample:framelog=quiet', '-f', 'null', '-'], 30_000, 'info')));
+      if (gain) {
+        await ffmpeg([...raw, '-af', gainFilter(gain), '-ar', String(RATE), '-ac', String(CHANNELS), '-f', 's16le', f('even')], 30_000);
+        raw = from('even');
+      }
+    }
     await ffmpeg([...raw, ...aac, '-f', 'ipod', f('out.m4a')], 30_000);
     await ffmpeg(['-i', f('card.png'), '-frames:v', '1', '-q:v', '4', '-update', '1', f('out.jpg')], 15_000);
     onStep('video');
