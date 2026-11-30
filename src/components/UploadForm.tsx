@@ -6,6 +6,7 @@ import type { Crop } from '@/lib/crop';
 import { MAX_BYTES, MAX_DECODED_SECONDS, MAX_PICKED_BYTES, MAX_SECONDS } from '@/lib/limits';
 import { CropEditor } from './CropEditor';
 import { cutToWav } from './cut';
+import { RecordButton } from './RecordButton';
 import { durationOf, uploadSound, type Progress } from './upload';
 
 export function UploadForm({ author }: { author: string | null }) {
@@ -16,6 +17,9 @@ export function UploadForm({ author }: { author: string | null }) {
   const picked = useRef<File | null>(null);
   const [preview, setPreview] = useState<{ file: File; seconds: number } | null>(null);
   const crop = useRef<Crop | null>(null), onCrop = useCallback((c: Crop | null) => { crop.current = c; }, []);
+  // A recording takes the place of the picked file. A new take throws away one that is still running.
+  const [recorded, setRecorded] = useState<File | null>(null), [recording, setRecording] = useState(false), [take, setTake] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null), cancelled = useRef(false);
@@ -25,6 +29,7 @@ export function UploadForm({ author }: { author: string | null }) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const part = crop.current, big = preview && preview.file.size > MAX_BYTES ? preview : null;
+    if (recorded) data.set('file', recorded);
     if (preview && part && !big) { data.set('start', String(part.start)); data.set('end', String(part.end)); }
     cancelled.current = false;
     setBusy(true); setUploading(true); setMessage(''); setAdded(null); setProgress({ label: big ? 'Cutting' : 'Uploading', percent: 0 });
@@ -55,7 +60,8 @@ export function UploadForm({ author }: { author: string | null }) {
     if (big && seconds > MAX_DECODED_SECONDS) return setProblem('Files over 4 MB can be at most 15 minutes long.');
     setPreview({ file, seconds });
   }
-  function clear() { form.current?.reset(); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setProblem(''); }
+  function startRecording() { check(null); setRecorded(null); if (input.current) input.current.value = ''; setRecording(true); setDirty(true); }
+  function clear() { form.current?.reset(); setRecorded(null); setRecording(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setProblem(''); }
   // Cutting the connection would not reliably stop the server, or could stop it
   // before it cleans up. So let the upload finish, then remove it.
   function cancel() {
@@ -66,10 +72,11 @@ export function UploadForm({ author }: { author: string | null }) {
   return (
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input name="file" type="file" accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required aria-invalid={Boolean(problem)} onChange={(e) => check(e.target.files?.[0] ?? null)} /></label>
+        <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input ref={input} name="file" type="file" disabled={busy || recording} accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required={!recorded} aria-invalid={Boolean(problem)} onChange={(e) => { setRecorded(null); check(e.target.files?.[0] ?? null); }} /></label>
+        <RecordButton key={take} again={recorded !== null} disabled={busy} onStart={startRecording} onEnd={() => setRecording(false)} onFile={(f) => { setRecorded(f); check(f); }} onProblem={setMessage} />
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} title={title} author={author} onCrop={onCrop} /></fieldset>}
         <div className="actions">
-          <button className="btn primary" disabled={busy || Boolean(problem)}>Add sound</button>
+          <button className="btn primary" disabled={busy || recording || Boolean(problem)}>Add sound</button>
           <button type="button" className="btn" disabled={cancelling || (!dirty && !uploading)} onClick={cancel}>Cancel</button>
         </div>
         {progress && <div className="progress">
