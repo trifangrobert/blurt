@@ -14,6 +14,8 @@ export const LinkIcon = () => <Svg><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0
 export const BackIcon = () => <Svg><path d="M19 12H5m6-6-6 6 6 6" /></Svg>;
 export const UploadIcon = () => <Svg><path d="M12 15.500V4.500m-5 5 5-5 5 5M5 19.500h14" /></Svg>;
 export const SlidersIcon = () => <Svg><path d="M3 8h9M18 8h3M3 16h3M12 16h9" /><circle cx="15" cy="8" r="3" /><circle cx="9" cy="16" r="3" /></Svg>;
+export const MicIcon = () => <Svg><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></Svg>;
+export const StopIcon = () => <Svg fill><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></Svg>;
 export const CloseIcon = () => <Svg><path d="m7 7 10 10M17 7 7 17" /></Svg>;
 export const Mark = () => (
   <svg className="mark" viewBox="0 0 600 600" aria-hidden="true">
