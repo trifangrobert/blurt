@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isCropped, moveEdge, parseCrop, wholeOrFirstPart } from '../src/lib/crop.ts';
+import { gainFor, parseLevel } from '../src/lib/loudness.ts';
 import { limiter } from '../src/lib/limiter.ts';
 import { cleanName } from '../src/lib/names.ts';
 import { safeNext } from '../src/lib/next.ts';
@@ -86,4 +87,17 @@ test('wav', () => {
 test('titles', () => {
   assert.equal(cleanTitle('  Wrong \n house '), 'Wrong house');
   for (const bad of ['', '   ', 'x'.repeat(81), 5, null, undefined]) assert.equal(cleanTitle(bad), null);
+});
+
+test('loudness', () => {
+  const log = 'I: -70.0 LUFS\n  Integrated loudness:\n    I:         -19.8 LUFS\n  Sample peak:\n    Peak:      -11.7 dBFS\n';
+  assert.deepEqual(parseLevel(log), { loudness: -19.8, peak: -11.7 });
+  assert.equal(parseLevel('I: nan LUFS'), null);
+  assert.equal(parseLevel('I: -70.0 LUFS Peak: -inf dBFS'), null); // silence
+  assert.equal(gainFor({ loudness: -19.8, peak: -11.7 }), 3.8);
+  assert.equal(gainFor({ loudness: -6, peak: 0 }), -10);
+  assert.equal(gainFor({ loudness: -40, peak: -30 }), 12);
+  assert.equal(gainFor({ loudness: -25, peak: 0 }), 2.5); // a clap
+  assert.equal(gainFor({ loudness: -70, peak: -20 }), 0);
+  assert.equal(gainFor(null), 0);
 });

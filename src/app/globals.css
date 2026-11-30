@@ -145,3 +145,4 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .to-home { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; color: var(--muted); text-decoration: none; }
 .row { display: flex; align-items: center; gap: 12px; } .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .list + form { margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
+.evenout { margin-bottom: 14px; } .evenout .btn { width: 100%; }

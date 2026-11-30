@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AccountHeader } from '@/components/AccountHeader';
 import { AdminTabs } from '@/components/Tabs';
+import { EvenOut } from '@/components/EvenOut';
 import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
-import { listAll } from '@/lib/catalog';
+import { listAll, listUneven } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
 import { circleName } from '@/lib/profiles';
 import { countWaiting } from '@/lib/users';
@@ -21,6 +22,7 @@ export default async function AdminSoundsPage() {
     <main>
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />
       <AdminTabs current="/admin/sounds" waiting={await countWaiting()} />
+      <EvenOut ids={await listUneven()} />
       <SoundList sounds={await listAll()} searchLabel="Search title or person" empty="No sounds yet." />
     </main>
   );

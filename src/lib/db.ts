@@ -47,6 +47,10 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
   shares integer NOT NULL,
   PRIMARY KEY (sound_id, day)
 )`,
+// Sounds from before loudness was evened out are false until the admin remakes them.
+`ALTER TABLE sounds ADD COLUMN IF NOT EXISTS leveled boolean NOT NULL DEFAULT false`,
+// The audio before that. Kept because messages already sent may play it.
+`ALTER TABLE sounds ADD COLUMN IF NOT EXISTS old_m4a_url text`,
 ];
 
 async function connect(): Promise<Query> {
