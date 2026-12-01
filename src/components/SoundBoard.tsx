@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { popularity } from '@/lib/popular';
 import { matches } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { CloseIcon, SearchIcon } from './icons';
@@ -14,8 +15,7 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
   const [order, setOrder] = useState<Map<string, number> | null>(null);
   function sortBy(by: string) {
     if (by !== 'popular') return setOrder(null);
-    // A share or a like says more than a play.
-    const score = (s: Sound) => likes.stats(s.id).plays + 3 * (likes.stats(s.id).shares + likes.count(s.id));
+    const score = (s: Sound) => popularity(likes.stats(s.id), likes.count(s.id));
     setOrder(new Map([...sounds].sort((a, b) => score(b) - score(a)).map((s, i) => [s.id, i])));
   }
   const sorted = order ? [...sounds].sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1)) : sounds;
