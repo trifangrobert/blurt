@@ -1,5 +1,5 @@
 import { expect, SIZES, test } from './pads.ts';
-import { SOUNDS } from './site.ts';
+import { SOUNDS } from './sounds.ts';
 
 const twelve = SOUNDS.slice(0, 12).map((s) => s.title);
 
