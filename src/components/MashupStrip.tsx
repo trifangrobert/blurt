@@ -4,7 +4,7 @@ import { PauseIcon, PlayIcon, StopIcon } from './icons';
 import type { Tap } from './padPlayer';
 import { Waveform } from './Waveform';
 
-export type Block = { tap: Tap; color: number };
+export type Block = { tap: Tap; color: string };
 // Shorter recordings do not fill the strip, so the first taps are not huge.
 const WIDTH = 8, LANES = 3;
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -32,7 +32,7 @@ export function Recording({ blocks, from, now, most, onStop }: { blocks: Block[]
       <button className="play" aria-label={from === null ? 'Cancel recording' : 'Stop recording'} onClick={onStop}><StopIcon /></button>
       {from === null ? <span className="ready" role="status">Tap a pad to start</span> : (
         <div className="blocks" aria-hidden="true">{drawn.map((b, i) => (
-          <i key={i} className={`c${b.color}`} style={{ left: `${((b.at - start) / span) * 100}%`, width: `${(Math.max(0, b.end - b.at) / span) * 100}%`, top: `${(b.lane / rows) * 100}%`, height: `calc(${100 / rows}% - ${rows > 8 ? 0 : 2}px)` }} />
+          <i key={i} className={b.color} style={{ left: `${((b.at - start) / span) * 100}%`, width: `${(Math.max(0, b.end - b.at) / span) * 100}%`, top: `${(b.lane / rows) * 100}%`, height: `calc(${100 / rows}% - ${rows > 8 ? 0 : 2}px)` }} />
         ))}</div>
       )}
       <span className="time">{clock(seconds)} / {clock(most)}</span>
