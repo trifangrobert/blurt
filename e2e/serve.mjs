@@ -1,28 +1,43 @@
-// Builds and serves a copy of the site in .e2e/site, with its own database and
-// uploads. Your local sounds, your preview and your .env files are not used.
+// Builds a copy of the site in .e2e and serves it once per suite, each with its own
+// database and uploads. Your local sounds, your preview and your .env files are not used.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { cpSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ADMIN_SUB, GOOGLE, PORTS, SECRET } from './site.ts';
 
-const root = path.resolve(import.meta.dirname, '..'), site = path.join(root, '.e2e', 'site');
+const root = path.resolve(import.meta.dirname, '..'), build = path.join(root, '.e2e', 'site');
 const next = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
-mkdirSync(site, { recursive: true });
-for (const f of ['src', 'public', 'assets', 'package.json', 'next.config.ts', 'tsconfig.json']) {
-  rmSync(path.join(site, f), { recursive: true, force: true });
-  if (existsSync(path.join(root, f))) cpSync(path.join(root, f), path.join(site, f), { recursive: true });
-}
-// Only these settings, so nothing here can reach the live database or storage.
-const keep = ['PATH', 'HOME', 'TMPDIR', 'CI'];
-const env = {
-  ...Object.fromEntries(keep.flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : []))),
-  NEXT_TELEMETRY_DISABLED: '1',
-  SITE_URL: 'http://127.0.0.1:3100',
-  SESSION_SECRET: 'only-for-local-browser-checks-0000000000',
-  DEV_ADMIN_PASSWORD: 'only-for-browser-checks',
+const copy = (from, to, files) => {
+  mkdirSync(to, { recursive: true });
+  for (const f of files) {
+    rmSync(path.join(to, f), { recursive: true, force: true });
+    if (existsSync(path.join(from, f))) cpSync(path.join(from, f), path.join(to, f), { recursive: true, filter: (p) => !p.startsWith(path.join(from, '.next', 'cache')), verbatimSymlinks: true });
+  }
 };
-const built = spawnSync(process.execPath, [next, 'build'], { cwd: site, env, encoding: 'utf8' });
+// Only these settings, so nothing here can reach the live database or storage.
+const env = {
+  ...Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'CI'].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : []))),
+  NEXT_TELEMETRY_DISABLED: '1',
+  SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: GOOGLE.id, GOOGLE_CLIENT_SECRET: GOOGLE.secret, ADMIN_GOOGLE_ID: ADMIN_SUB,
+};
+copy(root, build, ['src', 'public', 'assets', 'package.json', 'next.config.ts', 'tsconfig.json']);
+const built = spawnSync(process.execPath, [next, 'build'], { cwd: build, env, encoding: 'utf8' });
 if (built.status !== 0) { console.error(built.stdout, built.stderr); process.exit(1); }
-for (const f of ['.local', '.next/cache/fetch-cache']) rmSync(path.join(site, f), { recursive: true, force: true });
-const server = spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', '3100'], { cwd: site, env, stdio: 'inherit' });
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => server.kill(s));
-server.on('exit', (code) => process.exit(code ?? 0));
+
+const servers = Object.entries(PORTS).map(([suite, port]) => {
+  const dir = path.join(root, '.e2e', suite);
+  rmSync(dir, { recursive: true, force: true });
+  copy(build, dir, ['.next', 'public', 'assets', 'package.json', 'next.config.ts']);
+  return spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', String(port)], {
+    cwd: dir, stdio: ['ignore', 'ignore', openSync(path.join(root, '.e2e', `${suite}.log`), 'w')],
+    env: { ...env, SITE_URL: `http://127.0.0.1:${port}`, NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
+  });
+});
+const end = (code) => { for (const s of servers) s.kill(); process.exit(code); };
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => end(0));
+for (const s of servers) s.on('exit', (code) => end(code ?? 1));
+for (const port of Object.values(PORTS)) while (!(await fetch(`http://127.0.0.1:${port}/privacy`).catch(() => null))?.ok) await new Promise((r) => setTimeout(r, 100));
+// Playwright waits for this one.
+createServer((_, res) => res.end('ready')).listen(3099, '127.0.0.1');

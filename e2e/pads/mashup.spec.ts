@@ -1,5 +1,5 @@
 import { expect, SIZES, Sound, test } from './pads.ts';
-import { ADMIN } from './site.ts';
+import { ADMIN } from '../site.ts';
 
 const IDLE = ['Record', 'Stop', 'Change', 'Effects'];
 const buttons = (page: import('@playwright/test').Page) => page.locator('.pad-bar .btn').allTextContents();
