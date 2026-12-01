@@ -11,7 +11,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types 'tests/*.test.ts'"
+    "test": "node --test --experimental-strip-types 'tests/*.test.ts'",
+    "e2e": "PLAYWRIGHT_BROWSERS_PATH=.playwright playwright test",
+    "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=.playwright playwright install --only-shell chromium"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
@@ -25,6 +27,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

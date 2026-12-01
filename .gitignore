@@ -4,6 +4,9 @@
 
 node_modules/
 .next/
+# Browser checks: the browser, and the copy of the site they run on
+.playwright/
+.e2e/
 next-env.d.ts
 *.tsbuildinfo
 .env*
