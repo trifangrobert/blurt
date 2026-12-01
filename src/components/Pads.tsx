@@ -5,7 +5,7 @@ import { MIN_SECONDS } from '@/lib/crop';
 import { EFFECTS, type Effect } from '@/lib/effects';
 import { MAX_MASHUP_SECONDS } from '@/lib/limits';
 import { matches } from '@/lib/slug';
-import type { Sound } from '@/lib/types';
+import type { PadSet, PadSound } from '@/lib/presetList';
 import { wav } from '@/lib/wav';
 import { giveFile } from './handoff';
 import { CloseIcon, RecordIcon, SearchIcon } from './icons';
@@ -19,7 +19,7 @@ const DRAG = 8;
 type Drag = { from: number; to: number | null; x: number; y: number };
 type Mashup = { file: File; seconds: number; levels: number[] };
 // The same sound can be on several pads, each with its own effect.
-type Pad = { sound: Sound; effect: Effect };
+type Pad = { sound: PadSound; effect: Effect };
 type Loaded = AudioBuffer | 'failed';
 // Not instanceof: the server draws this too, and has no AudioBuffer.
 const ready = (l: Loaded | undefined): l is AudioBuffer => l !== undefined && l !== 'failed';
@@ -29,10 +29,14 @@ const named = (f: Effect) => f[0].toUpperCase() + f.slice(1);
 // A color per row and a shade per column, so every pad's blocks can be told apart.
 const color = (i: number) => `c${Math.floor(i / 3) % 4} s${i % 3}`;
 
-/** `sounds` is everything to choose from; the first `size` are on the pads. Nothing is remembered. */
-export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; canAdd: boolean }) {
+/** The first `size` sounds of a set are on the pads, and every sound of every set can be chosen. Nothing is remembered. */
+export function Pads({ sets, size, canAdd }: { sets: PadSet[]; size: number; canAdd: boolean }) {
   const router = useRouter();
-  const [pads, setPads] = useState<Pad[]>(() => sounds.slice(0, size).map((sound) => ({ sound, effect: 'normal' })));
+  // Each set keeps its own changes while the page is open.
+  const [arranged, setArranged] = useState(() => Object.fromEntries(sets.map((s) => [s.id, s.sounds.slice(0, size).map((sound): Pad => ({ sound, effect: 'normal' }))])));
+  const [set, setSet] = useState(sets[0].id), pads = arranged[set];
+  const setPads = (change: (all: Pad[]) => Pad[]) => setArranged((a) => ({ ...a, [set]: change(a[set]) }));
+  const sounds = sets.flatMap((s) => s.sounds);
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({}), asked = useRef(new Set<string>());
   // One entry per tap: the same pad can play several times at once.
   const [playing, setPlaying] = useState<{ n: number; pad: number; seconds: number }[]>([]), taps = useRef(0);
@@ -48,7 +52,7 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
   const now = useCallback(() => player.current?.now() ?? 0, []);
   const player = useRef<PadPlayer | null>(null), dialog = useRef<HTMLDialogElement>(null);
 
-  function load(s: Sound) {
+  function load(s: PadSound) {
     if (asked.current.has(s.id)) return;
     asked.current.add(s.id);
     decode(s.m4aUrl).then((b) => setLoaded((l) => ({ ...l, [s.id]: b })), () => { asked.current.delete(s.id); setLoaded((l) => ({ ...l, [s.id]: 'failed' })); });
@@ -155,7 +159,7 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
     // `press` stays, so the click that follows knows it was not a tap.
     setDrag(null);
   }
-  function choose(s: Sound) {
+  function choose(s: PadSound) {
     setPads((all) => all.map((p, i) => (i === slot && p.sound.id !== s.id ? { sound: s, effect: 'normal' } : p)));
     dialog.current?.close();
   }
@@ -166,7 +170,7 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
     setEffectsOn(true);
   }
   const onOff = <button className="switch" role="switch" aria-checked={effectsOn && anyEffect} aria-label="Effects on" disabled={!anyEffect} onClick={() => setEffectsOn(!effectsOn)}><i /></button>;
-  const shown = sounds.filter((s) => matches(`${s.title} ${s.author ?? ''}`, query.trim()));
+  const shown = sounds.filter((s) => matches(`${s.title} ${s.author ?? ''} ${s.set ?? ''}`, query.trim()));
   return (
     <>
       {recording === 'on' && <Recording blocks={take.current?.blocks ?? []} from={from} now={now} most={MAX_MASHUP_SECONDS} onStop={end} />}
@@ -177,12 +181,18 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
         <button className="btn" onClick={record}>Try again</button>
         <button className="btn" onClick={() => { stopAll(); setMashup(null); }}>Discard</button>
       </div>}
-      {!recording && !mashup && <div className="pad-bar">
-        <button className="btn" disabled={editing} onClick={record}><RecordIcon />Record</button>
-        <button className="btn" disabled={!playing.length} onClick={stopAll}>Stop</button>
-        <button className="btn" aria-pressed={editing} aria-label={editing ? 'Done changing pads' : 'Change pads'} onClick={() => { stopAll(); setNote(''); press.current = null; setDrag(null); setPainting(false); setEditing(!editing); }}>{editing ? 'Done' : 'Change'}</button>
-        <button className="btn" aria-pressed={painting} aria-label={painting ? 'Done with effects' : 'Effects'} disabled={editing} onClick={() => { setNote(''); setPainting(!painting); }}>{painting ? 'Done' : 'Effects'}</button>
-      </div>}
+      <div className="pad-top">
+        {sets.length > 1 && !recording && !mashup && !editing && !painting && <div className="segments sets" role="group" aria-label="Pad set">
+          {sets.map((s) => <button key={s.id} aria-pressed={set === s.id} onClick={() => { stopAll(); setNote(''); setSet(s.id); }}>{s.name}</button>)}
+        </div>}
+        {!recording && !mashup && <div className="pad-bar">
+          <button className="btn" disabled={editing} onClick={record}><RecordIcon />Record</button>
+          <button className="btn" disabled={!playing.length} onClick={stopAll}>Stop</button>
+          <button className="btn" aria-pressed={editing} aria-label={editing ? 'Done changing pads' : 'Change pads'} onClick={() => { stopAll(); setNote(''); press.current = null; setDrag(null); setPainting(false); setEditing(!editing); }}>{editing ? 'Done' : 'Change'}</button>
+          <button className="btn" aria-pressed={painting} aria-label={painting ? 'Done with effects' : 'Effects'} disabled={editing} onClick={() => { setNote(''); setPainting(!painting); }}>{painting ? 'Done' : 'Effects'}</button>
+        </div>}
+        {!painting && !editing && !mashup && recording !== 'mixing' && anyEffect && <div className="paint-row alone"><span className="hint">Effects</span>{onOff}</div>}
+      </div>
       {painting && <div className="paint">
         <div className="segments effects" role="group" aria-label="Effect">
           {EFFECTS.map((f) => <button key={f} aria-pressed={brush === f} onClick={() => setBrush(f)}>{named(f)}</button>)}
@@ -193,7 +203,6 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
           {onOff}
         </div>
       </div>}
-      {!painting && !editing && !mashup && recording !== 'mixing' && anyEffect && <div className="paint-row alone"><span className="hint">Effects</span>{onOff}</div>}
       {note && <p role="status" className="note">{note}</p>}
       <div ref={grid} className={`pads${editing ? ' editing' : ''}${effectsOn ? '' : ' plain'}`} style={{ '--rows': Math.ceil(pads.length / 3), '--wide-rows': Math.ceil(pads.length / 6) } as CSSProperties} role="group" aria-label={editing ? 'Choose a pad to change' : 'Pads'}>
         {pads.map(({ sound: s, effect }, i) => {
@@ -222,7 +231,7 @@ export function Pads({ sounds, size, canAdd }: { sounds: Sound[]; size: number; 
             <label className="search"><SearchIcon /><input type="search" placeholder="Search sounds" aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
             <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon /></button>
           </div>
-          <ul>{shown.map((s) => <li key={s.id}><button aria-pressed={slot !== null && pads[slot]?.sound.id === s.id} onClick={() => choose(s)}>{s.title}</button></li>)}</ul>
+          <ul>{shown.map((s) => <li key={s.id}><button aria-pressed={slot !== null && pads[slot]?.sound.id === s.id} onClick={() => choose(s)}>{s.title}{s.set && <small>{s.set}</small>}</button></li>)}</ul>
           {!shown.length && <p className="hint">No sounds match.</p>}
         </div>
       </dialog>

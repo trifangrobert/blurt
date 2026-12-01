@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation';
 import { AccountHeader } from '@/components/AccountHeader';
 import { AdminTabs } from '@/components/Tabs';
 import { EvenOut } from '@/components/EvenOut';
+import { PadSets } from '@/components/PadSets';
 import { SoundList } from '@/components/SoundList';
 import { currentUser } from '@/lib/auth';
 import { listAll, listUneven } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
+import { storedPresets } from '@/lib/presetList';
 import { circleName } from '@/lib/profiles';
 import { countWaiting } from '@/lib/users';
 
@@ -23,6 +25,7 @@ export default async function AdminSoundsPage() {
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />
       <AdminTabs current="/admin/sounds" waiting={await countWaiting()} />
       <EvenOut ids={await listUneven()} />
+      <PadSets have={(await storedPresets()).length} />
       <SoundList sounds={await listAll()} searchLabel="Search title or person" empty="No sounds yet." />
     </main>
   );
