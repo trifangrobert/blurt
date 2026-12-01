@@ -128,13 +128,15 @@ export class Pads {
     }, this.page.viewportSize()!);
     expect([wide, high, cut]).toEqual([0, 0, []]);
   }
-  /** Presses at `from`, moves in steps, and lifts. */
+  /** Presses at `from`, moves in steps, rests and lifts. */
   async drag(from: Locator, x: number, y: number, end: 'touchEnd' | 'touchCancel' = 'touchEnd') {
     const b = (await from.boundingBox())!, fx = b.x + b.width / 2, fy = b.y + b.height / 2;
     const cdp = await this.page.context().newCDPSession(this.page);
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', at?: [number, number]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
     await send('touchStart', [fx, fy]);
     for (const k of [0.25, 0.6, 1]) await send('touchMove', [fx + (x - fx) * k, fy + (y - fy) * k]);
+    // Lifting while still moving is a flick, and Chrome on Linux sends no click for the tap after one.
+    await this.page.waitForTimeout(200);
     await send(end);
     await cdp.detach();
   }
