@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isCropped, moveEdge, parseCrop, wholeOrFirstPart } from '../src/lib/crop.ts';
 import { gainFor, parseLevel } from '../src/lib/loudness.ts';
+import { echoed, reversed } from '../src/lib/effects.ts';
 import { limiter } from '../src/lib/limiter.ts';
 import { cleanName } from '../src/lib/names.ts';
 import { safeNext } from '../src/lib/next.ts';
@@ -100,4 +101,16 @@ test('loudness', () => {
   assert.equal(gainFor({ loudness: -25, peak: 0 }), 2.5); // a clap
   assert.equal(gainFor({ loudness: -70, peak: -20 }), 0);
   assert.equal(gainFor(null), 0);
+});
+
+test('effects', () => {
+  const data = Float32Array.from([1, 2, 3]);
+  assert.deepEqual([...reversed(data)], [3, 2, 1]);
+  assert.deepEqual([...data], [1, 2, 3]); // the sound itself stays
+  const click = new Float32Array(1000); click[0] = 1;
+  const out = echoed(click, 1000);
+  assert.equal(out.length, 2600);
+  assert.equal(out[0], 1);
+  assert.ok(Math.abs(out[220] - 0.45) < 1e-6 && Math.abs(out[440] - 0.2025) < 1e-6);
+  assert.equal(out[2599], 0);
 });
