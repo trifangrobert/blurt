@@ -151,10 +151,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .btn.record { gap: 8px; } .player.recording { margin-top: 0; } .recording .bars i { transition: none; }
 /* The pads fill what is left of the screen, so playing never scrolls, but few sounds do not make huge pads. */
 .pads-page { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom)); } .pads-page .brand { margin-bottom: 12px; }
-.pad-bar { display: flex; gap: 10px; margin-bottom: 12px; } .pad-bar .btn { flex: 1; }
-.pads { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(84px, 1fr); gap: 10px; max-height: calc(var(--rows) * 160px); }
-.pad { --pad: var(--clay); position: relative; overflow: hidden; display: grid; place-items: center; min-width: 0; padding: 8px; border: 1px solid color-mix(in srgb, var(--pad) 45%, var(--surface)); border-radius: 18px; background: color-mix(in srgb, var(--pad) 20%, var(--surface)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.pad.c1 { --pad: #6f9d7c; } .pad.c2 { --pad: #6a8fc0; } .pad.c3 { --pad: #c9a24b; }
+.pad-bar { display: flex; gap: 10px; margin-bottom: 12px; } .pad-bar .btn { flex: 1 1 0; min-width: 0; gap: 4px; padding: 8px; }
+.pads { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(64px, 1fr); gap: 10px; max-height: calc(var(--rows) * 160px); }
+[class~=c0] { --pad: var(--clay); } [class~=c1] { --pad: #6f9d7c; } [class~=c2] { --pad: #6a8fc0; } [class~=c3] { --pad: #c9a24b; }
+.pad { position: relative; overflow: hidden; display: grid; place-items: center; min-width: 0; padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--pad) 45%, var(--surface)); border-radius: 18px; background: color-mix(in srgb, var(--pad) 20%, var(--surface)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pad span { position: relative; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .pad[data-on] { border-color: var(--pad); background: color-mix(in srgb, var(--pad) 38%, var(--surface)); } .pad:active { transform: scale(.97); }
 .pad[aria-busy=true], .pad[data-failed] { opacity: .5; } .editing .pad { border-style: dashed; border-color: var(--pad); touch-action: manipulation; }
@@ -164,3 +164,5 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .pick ul { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; } .pick li button { width: 100%; min-height: 46px; padding: 8px 10px; border: 0; border-radius: 12px; background: none; text-align: left; } .pick li button[aria-pressed=true] { background: var(--sunken); }
 @media (orientation: landscape) and (max-height: 560px) { .pads-page { max-width: 900px; } .pads { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .pad span { -webkit-line-clamp: 3; line-clamp: 3; } }
+.player.mashup { margin: 0 0 12px; min-height: 68px; } .pads-page .note { margin: 0 0 12px; } .pad-bar .btn:first-child svg { flex: none; color: var(--clay); }
+.mashup .ready { flex: 1; color: var(--muted); } .blocks { position: relative; flex: 1; min-width: 0; height: 44px; overflow: hidden; } .blocks i { position: absolute; min-width: 2px; border-radius: 4px; background: var(--pad); }

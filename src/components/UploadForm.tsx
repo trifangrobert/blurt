@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Crop } from '@/lib/crop';
 import { MAX_BYTES, MAX_DECODED_SECONDS, MAX_PICKED_BYTES, MAX_SECONDS } from '@/lib/limits';
 import { CropEditor } from './CropEditor';
 import { cutToWav } from './cut';
+import { takeFile } from './handoff';
 import { RecordButton } from './RecordButton';
 import { durationOf, uploadSound, type Progress } from './upload';
 
@@ -60,6 +61,8 @@ export function UploadForm({ author }: { author: string | null }) {
     if (big && seconds > MAX_DECODED_SECONDS) return setProblem('Files over 4 MB can be at most 15 minutes long.');
     setPreview({ file, seconds });
   }
+  // A mashup from the pads.
+  useEffect(() => { const f = takeFile(); if (f) { setRecorded(f); setDirty(true); check(f); } }, []);
   function startRecording() { check(null); setRecorded(null); if (input.current) input.current.value = ''; setRecording(true); setDirty(true); }
   function clear() { form.current?.reset(); setRecorded(null); setRecording(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setProblem(''); }
   // Cutting the connection would not reliably stop the server, or could stop it
@@ -73,7 +76,7 @@ export function UploadForm({ author }: { author: string | null }) {
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} onChange={(e) => setTitle(e.target.value)} /></label>
         <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input ref={input} name="file" type="file" disabled={busy || recording} accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required={!recorded} aria-invalid={Boolean(problem)} onChange={(e) => { setRecorded(null); check(e.target.files?.[0] ?? null); }} /></label>
-        <RecordButton key={take} again={recorded !== null} disabled={busy} onStart={startRecording} onEnd={() => setRecording(false)} onFile={(f) => { setRecorded(f); check(f); }} onProblem={setMessage} />
+        <RecordButton key={take} again={recorded?.name === 'recording.wav'} disabled={busy} onStart={startRecording} onEnd={() => setRecording(false)} onFile={(f) => { setRecorded(f); check(f); }} onProblem={setMessage} />
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} title={title} author={author} onCrop={onCrop} /></fieldset>}
         <div className="actions">
           <button className="btn primary" disabled={busy || recording || Boolean(problem)}>Add sound</button>
