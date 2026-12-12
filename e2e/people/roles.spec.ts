@@ -23,6 +23,7 @@ const ACTIONS: Action[] = [
   { route: 'admin/refresh', method: 'POST', path: '/api/admin/refresh', allowed: 204, needs: 'uploader' },
   { route: 'admin/rename', method: 'POST', path: '/api/admin/rename', data: { id: NOBODY, title: 'New' }, allowed: 404, needs: 'uploader' },
   { route: 'admin/level', method: 'POST', path: '/api/admin/level', data: { id: NOBODY }, allowed: 409, needs: 'admin' },
+  { route: 'admin/presets', method: 'POST', path: '/api/admin/presets', multipart: { key: 'not a sound' }, allowed: 400, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'PATCH', path: '/api/admin/users/google:0', data: { status: 'uploader' }, allowed: 404, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'DELETE', path: '/api/admin/users/google:0', allowed: 404, needs: 'admin' },
 ];

@@ -8,6 +8,7 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     '/api/admin/sounds': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
     '/api/admin/level': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
+    '/api/admin/presets': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
     '/api/admin/rename': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
   },
   outputFileTracingExcludes: { '/*': ['./data/**/*', './.local/**/*', './.pixi/**/*', './phone-test/**/*'] },

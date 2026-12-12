@@ -51,6 +51,8 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
 `ALTER TABLE sounds ADD COLUMN IF NOT EXISTS leveled boolean NOT NULL DEFAULT false`,
 // The audio before that. Kept because messages already sent may play it.
 `ALTER TABLE sounds ADD COLUMN IF NOT EXISTS old_m4a_url text`,
+// Apart from sounds, so they never show up on the main page, in likes or in anyone's list.
+`CREATE TABLE IF NOT EXISTS preset_sounds (key text PRIMARY KEY, id uuid NOT NULL, m4a_url text NOT NULL)`,
 ];
 
 async function connect(): Promise<Query> {

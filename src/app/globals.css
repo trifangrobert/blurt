@@ -175,7 +175,9 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .switch[aria-checked=true] i { background: var(--clay); } .switch[aria-checked=true] i::after { translate: 20px; }
 .pad { align-content: center; } .pad small { position: relative; margin-top: 3px; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--pad) 55%, var(--surface)); font-size: 11px; line-height: 16px; } .plain .pad small { opacity: .45; }
 .pad:has(small) span { -webkit-line-clamp: 2; line-clamp: 2; }
+.sets { flex: none; margin-bottom: 12px; } .sets button { flex: 1 1 auto; min-width: 0; padding: 0 4px; } .pick li small { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.padsets { margin-bottom: 12px; } .padsets .btn { position: relative; cursor: pointer; } .padsets input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .padsets .btn:has(:focus-visible) { outline: 3px solid var(--clay); outline-offset: 2px; } .padsets .btn:has(:disabled) { opacity: .6; }
 @media (max-width: 520px) { .pad-bar { gap: 6px; } .pad-bar .btn { font-size: 15px; } }
 @media (max-width: 360px) { .effects button, .pad-bar .btn, .paint-row .hint { font-size: 14px; } .pad-bar .btn:first-child:not(:only-child) svg { display: none; } }
-@media (max-height: 600px) and (orientation: portrait) { .pads { gap: 6px; } .paint { gap: 4px; margin-bottom: 8px; } .paint-row .chip { min-height: 36px; } .switch { height: 36px; } }
-@media (orientation: landscape) and (max-height: 560px) { .paint { grid-template-columns: 1fr 1fr; } }
+@media (max-height: 600px) and (orientation: portrait) { .pads { gap: 6px; } .sets, .paint-row.alone { margin-bottom: 8px; } .paint { gap: 4px; margin-bottom: 8px; } .paint-row .chip { min-height: 36px; } .switch { height: 36px; } }
+@media (orientation: landscape) and (max-height: 560px) { .paint { grid-template-columns: 1fr 1fr; } .pad-top { display: flex; flex-wrap: wrap; column-gap: 12px; } .pad-top > * { flex: 1 1 40%; } .pad-top > .alone { flex-basis: 100%; } }
