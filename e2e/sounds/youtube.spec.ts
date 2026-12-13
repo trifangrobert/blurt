@@ -119,6 +119,21 @@ test('a short video is taken whole, without playing it', async ({ page, people }
   await page.getByRole('button', { name: 'Back to the video' }).tap();
   await expect(page.getByRole('button', { name: 'Get the whole sound' })).toBeEnabled();
 });
+test('a Short does not say how long it is before it plays', async ({ page, people }) => {
+  await player(page, { length: 0 });
+  await open(page, people.admin(), people);
+  await link(page).fill(`https://www.youtube.com/shorts/${GOOD}?feature=share`);
+  await expect(page.locator('.range')).toHaveText('Up to 2:00');
+  await page.getByRole('button', { name: 'Get the sound' }).tap();
+  await expect(page.getByText('Trim your clip')).toBeInViewport({ timeout: 15_000 });
+  await expect(page.getByText('Sound of the Short')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the video' }).tap();
+  // The same from a link that does not say it is a Short.
+  await link(page).fill(`https://youtu.be/${GOOD}?t=1`);
+  await expect(page.getByRole('button', { name: 'Play the video, then clip it' })).toBeDisabled();
+  await move(page, 9.5);
+  await expect(clip(page)).toHaveText('Clip the first 10 seconds');
+});
 test('type the time when the video does not play here', async ({ page, people }) => {
   await player(page, { error: true });
   await open(page, people.admin(), people);

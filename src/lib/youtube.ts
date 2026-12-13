@@ -15,14 +15,14 @@ export function showTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds)), two = (n: number) => String(n).padStart(2, '0');
   return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
-/** The video in a link, also when the link sits in other text, and the time it starts at. */
-export function parseLink(text: string): { id: string; at: number } | null {
+/** The video in a link, also when the link sits in other text, the time it starts at, and whether it is a Short. */
+export function parseLink(text: string): { id: string; at: number; short: boolean } | null {
   for (const word of text.trim().split(/\s+/)) {
     let url: URL;
     try { url = new URL(/^https?:\/\//i.test(word) ? word : `https://${word}`); } catch { continue; }
     const path = url.pathname.split('/').filter(Boolean);
     const id = url.hostname === 'youtu.be' ? path[0] : !HOSTS.has(url.hostname) ? null : path[0] === 'watch' ? url.searchParams.get('v') : ['shorts', 'live', 'embed', 'v'].includes(path[0]) ? path[1] : null;
-    if (isVideoId(id)) return { id, at: parseTime(url.searchParams.get('t') ?? url.searchParams.get('start') ?? '') ?? 0 };
+    if (isVideoId(id)) return { id, at: parseTime(url.searchParams.get('t') ?? url.searchParams.get('start') ?? '') ?? 0, short: path[0] === 'shorts' };
   }
   return null;
 }

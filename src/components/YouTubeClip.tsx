@@ -33,10 +33,11 @@ export function YouTubeClip({ clipped, disabled, onStart, onEnd, onFile, onAgain
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
   // Where the video is, once it has played. Typed instead when it does not play here.
   const [now, setNow] = useState<number | null>(null), [typed, setTyped] = useState(''), [playable, setPlayable] = useState(true), [taken, setTaken] = useState('');
-  // In seconds, known shortly after the link is pasted.
-  const [length, setLength] = useState<number | null>(null), whole = playable && length !== null && length <= MAX_WHOLE_SECONDS;
+  // In seconds, known shortly after the link is pasted. For a Short, only once it plays.
+  const [length, setLength] = useState<number | null>(null), [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null), player = useRef<Player | null>(null), stop = useRef<AbortController | null>(null);
-  const link = parseLink(text), id = link?.id, at = whole ? length : playable ? now : parseTime(typed), end = at !== null && at >= 1 ? at : null;
+  const link = parseLink(text), id = link?.id, whole = playable && (length === null ? Boolean(link?.short) : length <= MAX_WHOLE_SECONDS);
+  const at = whole ? length ?? MAX_WHOLE_SECONDS : playable ? now : parseTime(typed), end = at !== null && at >= 1 ? at : null;
 
   useEffect(() => () => { stop.current?.abort(); }, []);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function YouTubeClip({ clipped, disabled, onStart, onEnd, onFile, onAgain
     let live = true, timer: ReturnType<typeof setInterval> | undefined;
     const place = document.createElement('div');
     box.current.replaceChildren(place);
-    setPlayable(true); setProblem(''); setNow(null); setLength(null); setTyped('');
+    setPlayable(true); setProblem(''); setNow(null); setLength(null); setReady(false); setTyped('');
     const gone = () => { if (live) setPlayable(false); };
     api().then((yt) => {
       if (!live) return;
@@ -54,13 +55,14 @@ export function YouTubeClip({ clipped, disabled, onStart, onEnd, onFile, onAgain
         const p = player.current, state = p?.getPlayerState?.() ?? -1;
         const long = p?.getDuration?.();
         if (long) setLength(Math.round(long));
+        if (state !== -1) setReady(true);
         if (state !== -1 && state !== 5) setNow(Math.ceil(p?.getCurrentTime?.() ?? 0));
       }, 200);
     }, gone);
     return () => { live = false; clearInterval(timer); try { player.current?.destroy(); } catch {} player.current = null; };
   }, [id]);
 
-  const { start, seconds } = whole ? { start: 0, seconds: length } : before(end ?? 0);
+  const { start, seconds } = whole ? { start: 0, seconds: at! } : before(end ?? 0);
   async function take() {
     if (!id || end === null || busy) return;
     player.current?.pauseVideo?.();
@@ -71,7 +73,7 @@ export function YouTubeClip({ clipped, disabled, onStart, onEnd, onFile, onAgain
       const res = await fetch('/api/admin/clips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video: id, start, /* The player rounds the length. */ end: whole ? end + 1 : end }), signal: abort.signal });
       if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `Failed (${res.status})`);
       const file = new File([await res.blob()], `youtube-${id}-${end}.m4a`, { type: 'audio/mp4', lastModified: Date.now() });
-      setTaken(whole ? `Whole sound, ${showTime(end)}` : `Clip ${showTime(start)} – ${showTime(end)}`);
+      setTaken(whole ? (length === null ? 'Sound of the Short' : `Whole sound, ${showTime(end)}`) : `Clip ${showTime(start)} – ${showTime(end)}`);
       onFile(file);
     } catch (e) {
       if (!abort.signal.aborted) setProblem(e instanceof TypeError ? 'Network error. Try again.' : (e as Error).message);
@@ -90,9 +92,9 @@ export function YouTubeClip({ clipped, disabled, onStart, onEnd, onFile, onAgain
           <div className="video" ref={box} hidden={!playable} />
           {!playable && <label>This video does not play here. Type the time where the part you like ends.<input inputMode="text" autoComplete="off" placeholder="1:30" value={typed} disabled={disabled || busy} aria-invalid={typed !== '' && end === null} onKeyDown={enter(take)} onChange={(e) => setTyped(e.target.value)} /></label>}
           <button type="button" className="btn clip" disabled={disabled || busy || end === null} onClick={take}>
-            {busy ? (whole ? 'Getting the sound…' : 'Getting your clip…') : whole ? 'Get the whole sound' : end === null ? (!playable ? 'Type a time, then clip it' : length === null ? 'Loading the video…' : 'Play the video, then clip it') : <><ScissorsIcon />Clip the {start ? 'last' : 'first'} {seconds} {seconds === 1 ? 'second' : 'seconds'}</>}
+            {busy ? (whole ? 'Getting the sound…' : 'Getting your clip…') : whole ? (length === null ? 'Get the sound' : 'Get the whole sound') : end === null ? (!playable ? 'Type a time, then clip it' : length === null && !ready ? 'Loading the video…' : 'Play the video, then clip it') : <><ScissorsIcon />Clip the {start ? 'last' : 'first'} {seconds} {seconds === 1 ? 'second' : 'seconds'}</>}
           </button>
-          {end !== null && <p className="range">{showTime(start)} – {showTime(end)}</p>}
+          {end !== null && <p className="range">{whole && length === null ? `Up to ${showTime(end)}` : `${showTime(start)} – ${showTime(end)}`}</p>}
         </>}
         {problem && <p role="alert">{problem}</p>}
       </div>
