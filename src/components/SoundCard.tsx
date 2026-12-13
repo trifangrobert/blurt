@@ -28,7 +28,7 @@ function download(file: File) {
 const short = (n: number) => new Intl.NumberFormat('en', { notation: 'compact' }).format(n);
 const many = (n: number, what: string) => `${n.toLocaleString('en')} ${what}${n === 1 ? '' : 's'}`;
 
-const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
+const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage', discord: 'Discord' };
 
 /** `full` always shows the fallback options; otherwise they appear after a share attempt. */
 export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void; onTag?: (id: string) => void }) {
@@ -115,7 +115,7 @@ export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sou
     else { download(file); setNote('Downloaded: this browser cannot share files.'); }
   }
   const link = () => `${location.origin}/s/${sound.slug}`;
-  function copy() { navigator.clipboard?.writeText(link()).then(() => setNote('Link copied.'), () => setNote(link())) ?? setNote(link()); }
+  function copy(done = 'Link copied.', then?: () => void) { navigator.clipboard?.writeText(link()).then(() => { setNote(done); then?.(); }, () => setNote(link())) ?? setNote(link()); }
   function shareLink() { if (navigator.share) navigator.share({ url: link() }).then(shared, (e) => failed(e)); else copy(); }
 
   // A page cannot open a chosen app with a file: it can only open the share
@@ -129,11 +129,16 @@ export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sou
       if (apple && typeof navigator.share === 'function') setNote('Now choose Messages.');
       return shareLink();
     }
+    // Discord plays the link itself, see the sound's page. On a computer, pasting is quicker than the share panel.
+    if (app === 'discord') {
+      if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) { setNote('Now choose Discord.'); return shareLink(); }
+      return copy('Link copied. Paste it into Discord.', shared);
+    }
     const file = mac ? mp4 : m4a;
     if (file && navigator.canShare?.({ files: [file] })) setNote(mac ? `Choose Copy, then paste into ${name}.` : `Now choose ${name}.`);
     shareFile(file);
   }
-  const apps: App[] = apple ? ['whatsapp', 'messenger', 'imessage'] : ['whatsapp', 'messenger'];
+  const apps: App[] = apple ? ['whatsapp', 'messenger', 'imessage', 'discord'] : ['whatsapp', 'messenger', 'discord'];
 
   const seconds = sound.durationMs / 1000;
   const clock = `${Math.floor(Math.round(seconds) / 60)}:${String(Math.max(1, Math.round(seconds)) % 60).padStart(2, '0')}`;
@@ -182,7 +187,7 @@ export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sou
         {!full && <button className="close" aria-label="Close" onClick={close}><CloseIcon /></button>}
         <button disabled={!m4a} onClick={() => m4a && download(m4a)}>Save audio</button>
         <button disabled={!mp4} onClick={() => mp4 && download(mp4)}>Save video</button>
-        <button onClick={copy}>Copy link</button>
+        <button onClick={() => copy()}>Copy link</button>
       </div>}
     </li>
   );
