@@ -1,6 +1,7 @@
 // Gets parts of YouTube videos for the site. Runs on a computer at home, because YouTube
 // refuses most requests from data centers. Needs node 24, yt-dlp and ffmpeg, and no packages.
 import { createServer, type IncomingMessage } from 'node:http';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { clip, NoClip } from './clip.ts';
 import { readPart } from './part.ts';
 import { MIN_SECRET, signedBy } from './sign.ts';
@@ -9,6 +10,9 @@ const SECRET = process.env.FETCHER_SECRET ?? '', PORT = Number(process.env.FETCH
 // The site allows fewer. This holds even if someone else gets the secret.
 const A_DAY = 50, DAY_MS = 86_400_000, MAX_BODY = 1000;
 if (SECRET.length < MIN_SECRET) { console.error(`FETCHER_SECRET needs at least ${MIN_SECRET} characters`); process.exit(1); }
+
+// Node gives up on an address after 250 ms, too soon for a small or busy computer.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 async function read(req: IncomingMessage): Promise<string | null> {
   let body = '';
