@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { MAX_SECONDS, MAX_WHOLE_SECONDS } from '@/lib/limits';
+import { MAX_WHOLE_SECONDS } from '@/fetcher/part';
+import { MAX_SECONDS } from '@/lib/limits';
 import { parseLink, parseTime, showTime } from '@/lib/youtube';
 import { ScissorsIcon } from './icons';
 

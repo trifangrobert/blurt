@@ -1,5 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, test, unique } from '../people.ts';
+import { SECRET } from '../site.ts';
+import { sign } from '../../src/fetcher/sign.ts';
 import { RATE, samples, toneFile } from '../tone.ts';
 
 // One at a time and limited per day, for everyone together.
@@ -152,6 +154,23 @@ test('a problem is shown, and Cancel stops waiting', async ({ page, people }) =>
   await expect(link(page)).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Add sound' })).toBeEnabled();
   go();
+});
+
+test('the fetcher only listens to the site', async () => {
+  const body = JSON.stringify({ video: 'private----', start: 0, end: 30 }), good = sign(SECRET, body);
+  const knock = async (headers: Record<string, string>, b = body, path = '/clip', method = 'POST') => (await fetch(`http://127.0.0.1:3098${path}`, { method, headers, body: method === 'GET' ? undefined : b })).status;
+  expect(await knock({})).toBe(401);
+  expect(await knock(sign('another secret that is long enough to use', body))).toBe(401);
+  expect(await knock(good, body.replace('30', '31'))).toBe(401);
+  expect(await knock(sign(SECRET, body, Date.now() - 120_000))).toBe(401);
+  expect(await knock(sign(SECRET, 'x'.repeat(2000)), 'x'.repeat(2000))).toBe(401);
+  expect(await knock(good, body, '/')).toBe(404);
+  expect(await knock({}, body, '/clip', 'GET')).toBe(404);
+  const bad = JSON.stringify({ video: '--exec=ls..', start: 0, end: 30 });
+  expect(await knock(sign(SECRET, bad.replace('--exec=ls..', '--exec')), bad.replace('--exec=ls..', '--exec'))).toBe(400);
+  expect(await knock(good)).toBe(422);
+  // The same one again.
+  expect(await knock(good)).toBe(401);
 });
 
 // Last: it uses up the day.

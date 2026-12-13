@@ -6,7 +6,7 @@ import { SignIn } from '@/components/SignIn';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser } from '@/lib/auth';
 import { circleName, publicName } from '@/lib/profiles';
-import { canClip } from '@/lib/clip';
+import { canClip } from '@/lib/clips';
 import { canUpload } from '@/lib/roles';
 import { listTags } from '@/lib/tags';
 

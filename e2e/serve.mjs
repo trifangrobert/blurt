@@ -2,6 +2,7 @@
 // database and uploads. Your local sounds, your preview and your .env files are not used.
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,7 +22,7 @@ const env = {
   ...Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'CI'].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : []))),
   NEXT_TELEMETRY_DISABLED: '1',
   SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: GOOGLE.id, GOOGLE_CLIENT_SECRET: GOOGLE.secret, ADMIN_GOOGLE_ID: ADMIN_SUB,
-  YT_DLP: path.join(import.meta.dirname, 'yt-dlp.mjs'),
+  FETCHER_URL: 'http://127.0.0.1:3098', FETCHER_SECRET: SECRET,
 };
 copy(root, build, ['src', 'public', 'assets', 'package.json', 'next.config.ts', 'tsconfig.json']);
 const built = spawnSync(process.execPath, [next, 'build'], { cwd: build, env, encoding: 'utf8' });
@@ -36,6 +37,11 @@ const servers = Object.entries(PORTS).map(([suite, port]) => {
     env: { ...env, SITE_URL: `http://127.0.0.1:${port}`, NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
   });
 });
+// Gets sounds from videos, with stand-ins for yt-dlp and YouTube's files.
+servers.push(spawn(process.execPath, [path.join(root, 'src', 'fetcher', 'server.ts')], {
+  stdio: ['ignore', 'ignore', openSync(path.join(root, '.e2e', 'fetcher.log'), 'w')],
+  env: { PATH: env.PATH, FETCHER_SECRET: SECRET, FETCHER_PORT: '3098', YT_DLP: path.join(import.meta.dirname, 'yt-dlp.mjs'), FFMPEG: createRequire(import.meta.url)('ffmpeg-static'), NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
+}));
 const end = (code) => { for (const s of servers) s.kill(); process.exit(code); };
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => end(0));
 for (const s of servers) s.on('exit', (code) => end(code ?? 1));

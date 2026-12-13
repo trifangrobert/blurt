@@ -1,7 +1,6 @@
-// Shared by the browser and the server.
+import { isVideoId } from '../fetcher/part.ts';
+
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com']);
-const ID = /^[\w-]{11}$/;
-export const isVideoId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
 
 /** Seconds, from 83, 1:23, 1:02:03 or 1m23s. */
 export function parseTime(text: string): number | null {

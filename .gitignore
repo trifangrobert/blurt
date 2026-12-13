@@ -12,8 +12,6 @@ next-env.d.ts
 .env*
 !.env.example
 .vercel/
-# Downloaded while building on Vercel
-.yt-dlp/
 .DS_Store
 .claude/settings.local.json
 
@@ -31,3 +29,5 @@ temp/
 
 # Throwaway device tests (contain a private tailnet hostname)
 phone-test/
+# The key next to the fetcher, on the computer it runs on
+secret.env

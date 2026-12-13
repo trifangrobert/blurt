@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findPart } from '../src/lib/sidx.ts';
-import { isVideoId, parseLink, parseTime, showTime } from '../src/lib/youtube.ts';
+import { findPart } from '../src/fetcher/sidx.ts';
+import { isVideoId, readPart } from '../src/fetcher/part.ts';
+import { sign, signedBy } from '../src/fetcher/sign.ts';
+import { parseLink, parseTime, showTime } from '../src/lib/youtube.ts';
 
 const ID = 'aqz-KE-bpKQ';
 test('links to a video', () => {
@@ -39,4 +41,19 @@ test('which bytes hold a stretch of time', () => {
     assert.throws(() => findPart(file.subarray(0, 60), 0, 5));
   }
   assert.throws(() => findPart(Buffer.alloc(100), 0, 5));
+});
+test('a part of a video', () => {
+  assert.deepEqual(readPart({ video: ID, start: 0, end: 121, more: 1 }), { video: ID, start: 0, end: 121 });
+  for (const v of [null, 'x', {}, { video: ID }, { video: ID, start: 0, end: 122 }, { video: ID, start: 5, end: 5 }, { video: ID, start: -1, end: 5 }, { video: ID, start: '0', end: 5 }, { video: ID, start: NaN, end: 5 }, { video: '--exec', start: 0, end: 5 }]) assert.equal(readPart(v), null);
+});
+test('only fresh requests with the right signature', () => {
+  const secret = 's'.repeat(32), now = 1_800_000_000_000, h = sign(secret, 'body', now), ok = (b = 'body', s = secret, t: unknown = h['X-Time'], sig: unknown = h['X-Signature'], at = now) => signedBy(s, b, t, sig, at);
+  assert.equal(ok(), true);
+  assert.equal(ok('other'), false);
+  assert.equal(ok('body', 'x'.repeat(32)), false);
+  assert.equal(ok('body', secret, String(now + 1)), false);
+  assert.equal(ok('body', secret, null, null), false);
+  assert.equal(ok('body', secret, h['X-Time'], 'f'.repeat(63)), false);
+  assert.equal(ok('body', secret, h['X-Time'], h['X-Signature'], now + 61_000), false);
+  assert.equal(signedBy('', 'body', ...Object.values(sign('', 'body', now)) as [string, string], now), false);
 });

@@ -8,8 +8,6 @@ export const MAX_DECODED_SECONDS = 15 * 60;
 /** Longer than what is kept, so the best part can be chosen. */
 export const MAX_RECORD_SECONDS = 60;
 export const MAX_MASHUP_SECONDS = 60;
-/** YouTube videos up to this long are taken whole. Of longer ones, the last MAX_SECONDS before a moment. */
-export const MAX_WHOLE_SECONDS = 120;
 export const MAX_TAGS = 3;
 export const MAX_TAG_NAME = 24;
 export const MAX_PICTURE_BYTES = 20 * 1024 * 1024;

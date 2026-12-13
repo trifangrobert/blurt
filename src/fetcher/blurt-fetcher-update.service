@@ -1,0 +1,9 @@
+[Unit]
+Description=Newest yt-dlp for Blurt
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/blurt-fetcher/update.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=1h
