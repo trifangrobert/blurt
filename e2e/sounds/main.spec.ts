@@ -220,6 +220,14 @@ test.describe('sharing', () => {
       await card(page, s).getByRole('button', { name: 'Share to iMessage' }).tap();
       await expect.poll(() => shares(page)).toEqual([{ url: `${people.url}/s/${s.slug}` }]);
     });
+    test('Discord gets the link', async ({ page, people }) => {
+      const s = await added(await people.admin(), unique('Discord'));
+      await sharePanel(page);
+      await page.goto('/');
+      await card(page, s).getByRole('button', { name: 'Share to Discord' }).tap();
+      await expect(card(page, s).getByText('Now choose Discord.')).toBeVisible();
+      await expect.poll(() => shares(page)).toEqual([{ url: `${people.url}/s/${s.slug}` }]);
+    });
     test('closing the panel is not a share', async ({ page, people }) => {
       const s = await added(await people.admin(), unique('Closed')), sent: string[] = [];
       page.on('request', (r) => { if (r.url().endsWith('/api/count')) sent.push(r.url()); });
@@ -229,6 +237,19 @@ test.describe('sharing', () => {
       await expect.poll(async () => (await shares(page)).length).toBe(1);
       await page.waitForTimeout(300);
       expect(sent).toEqual([]);
+    });
+  });
+
+  test.describe('on a computer', () => {
+    test.use({ isMobile: false, hasTouch: false, viewport: { width: 1200, height: 800 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' });
+    test('Discord: the link is copied', async ({ page, people, context, baseURL }) => {
+      const s = await added(await people.admin(), unique('Pasted'));
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+      await page.goto('/');
+      await card(page, s).getByRole('button', { name: 'Share to Discord' }).click();
+      await expect(card(page, s).getByText('Link copied. Paste it into Discord.')).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${people.url}/s/${s.slug}`);
+      await expect(card(page, s).getByRole('img', { name: '1 share' })).toBeVisible();
     });
   });
 
@@ -255,6 +276,20 @@ test('what chat apps see in a link', async ({ people }) => {
   expect(meta('og:image')).toBe(people.url + s.imageUrl);
   // It would win over the audio and play muted.
   expect(html).not.toContain('og:video');
+});
+test('Discord sees a video, which it plays in the chat', async ({ people }) => {
+  const who = await people.guest(), s = await added(await people.admin(), unique('For Discord'));
+  const html = await (await who.get(`/s/${s.slug}`, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' } })).text();
+  const meta = (p: string) => html.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)"`))?.[1];
+  expect(meta('og:title')).toBe(s.title);
+  expect(meta('og:url')).toBe(`${people.url}/s/${s.slug}`);
+  expect(meta('og:image')).toBe(people.url + s.imageUrl);
+  expect(meta('og:video')).toBe(people.url + s.mp4Url);
+  expect(meta('og:video:type')).toBe('video/mp4');
+  expect(html).not.toContain('og:audio');
+  // Anyone may fetch it, and it says what it is.
+  const video = await who.get(s.mp4Url);
+  expect([video.status(), video.headers()['content-type']]).toEqual([200, 'video/mp4']);
 });
 
 test('a link to nothing', async ({ page }) => {

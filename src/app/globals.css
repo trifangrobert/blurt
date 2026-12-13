@@ -67,7 +67,7 @@ dialog.ask div { display: grid; gap: 12px; padding: 22px; } dialog.ask p { margi
 .shares { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 12px; }
 .app { display: grid; justify-items: center; gap: 6px; padding: 6px 0 4px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 13px; }
 .tile { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: var(--sunken); color: var(--text); transition: transform .12s; }
-.tile.whatsapp { background: #25d366; } .tile.messenger { background: #0866ff; }
+.tile.whatsapp { background: #25d366; } .tile.messenger { background: #0866ff; } .tile.discord { background: #5865f2; }
 /* This logo already includes its square, so it fills the tile. */
 .tile.imessage { background: #fff; overflow: hidden; }
 .logo { width: 29px; height: 29px; fill: #fff; } .imessage .logo { width: 50px; height: 50px; fill: #34da50; }
