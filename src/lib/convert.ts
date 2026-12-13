@@ -17,7 +17,7 @@ const RATE = 44_100, CHANNELS = 2, BYTES_PER_SECOND = RATE * CHANNELS * 2;
 const FORMATS = 'mp3,wav,ogg,mov,mp4,m4a,3gp,3g2,mj2';
 
 /** Gives back the end of what ffmpeg printed. */
-function ffmpeg(args: string[], timeoutMs: number, log = 'error'): Promise<string> {
+export function ffmpeg(args: string[], timeoutMs: number, log = 'error'): Promise<string> {
   const bin = ffmpegStatic as unknown as string | null;
   if (!bin) throw new Error('ffmpeg binary not found');
   return new Promise((resolve, reject) => {

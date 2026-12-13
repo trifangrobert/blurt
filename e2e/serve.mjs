@@ -21,6 +21,7 @@ const env = {
   ...Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'CI'].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : []))),
   NEXT_TELEMETRY_DISABLED: '1',
   SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: GOOGLE.id, GOOGLE_CLIENT_SECRET: GOOGLE.secret, ADMIN_GOOGLE_ID: ADMIN_SUB,
+  YT_DLP: path.join(import.meta.dirname, 'yt-dlp.mjs'),
 };
 copy(root, build, ['src', 'public', 'assets', 'package.json', 'next.config.ts', 'tsconfig.json']);
 const built = spawnSync(process.execPath, [next, 'build'], { cwd: build, env, encoding: 'utf8' });

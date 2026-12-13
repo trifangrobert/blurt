@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { q } from './db';
 import type { Account, Status } from './roles';
 
 export type Person = Account & { status: Status; sounds: number };
 export const DAILY_UPLOADS = 20;
+export const DAILY_CLIPS = 10, DAILY_CLIPS_TOGETHER = 30;
 const MAX_PENDING = 100;
 
 export async function statusOf(id: string): Promise<Status | null> {
@@ -27,6 +29,7 @@ export async function setStatus(id: string, status: Status): Promise<boolean> {
 export async function removePerson(id: string): Promise<boolean> {
   const removed = (await q('DELETE FROM users WHERE id = $1 RETURNING id', [id])).length > 0;
   await q('DELETE FROM uploads WHERE user_id = $1', [id]);
+  await q('DELETE FROM clips WHERE user_id = $1', [id]);
   await q('DELETE FROM profiles WHERE id = $1', [id]);
   return removed;
 }
@@ -36,3 +39,17 @@ export async function takeUploadSlot(id: string): Promise<boolean> {
   return (await q(
     `INSERT INTO uploads (user_id) SELECT $1 WHERE (SELECT count(*) FROM uploads WHERE user_id = $1 AND at > now() - interval '1 day') < ${DAILY_UPLOADS} RETURNING user_id`, [id])).length > 0;
 }
+/** One YouTube download at a time, and only a few a day: too many and YouTube stops answering. */
+export async function takeClipSlot(id: string, isAdmin: boolean): Promise<{ slot: string } | { refused: 'busy' | 'person' | 'everyone' }> {
+  await q(`DELETE FROM clips WHERE at < now() - interval '2 days'`);
+  const [n] = await q<{ running: number; mine: number; together: number }>(
+    `SELECT count(*) FILTER (WHERE NOT done AND at > now() - interval '1 minute')::int AS running, count(*) FILTER (WHERE user_id = $1)::int AS mine, count(*)::int AS together
+     FROM clips WHERE at > now() - interval '1 day'`, [id]);
+  if (n.together >= DAILY_CLIPS_TOGETHER) return { refused: 'everyone' };
+  if (!isAdmin && n.mine >= DAILY_CLIPS) return { refused: 'person' };
+  if (n.running) return { refused: 'busy' };
+  const slot = randomUUID();
+  await q('INSERT INTO clips (id, user_id) VALUES ($1, $2)', [slot, id]);
+  return { slot };
+}
+export const endClip = (slot: string) => q('UPDATE clips SET done = true WHERE id = $1', [slot]);

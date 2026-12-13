@@ -1,7 +1,8 @@
-// Stands in for Google inside the server. The code says who signs in, and carries the
+// Stands in for Google, and YouTube's files, inside the server. The code says who signs in, and carries the
 // challenge from the first step, so a wrong verifier is refused like the real one would.
 import { createHash } from 'node:crypto';
 import { GOOGLE } from './site.ts';
+import { answer } from './video.mjs';
 
 const real = globalThis.fetch, people = new Map();
 globalThis.fetch = async (input, init = {}) => {
@@ -20,5 +21,6 @@ globalThis.fetch = async (input, init = {}) => {
     const person = people.get(new Headers(init.headers).get('authorization')?.replace('Bearer ', ''));
     return person ? Response.json(person) : Response.json({}, { status: 401 });
   }
+  if (url.hostname === 'checks.googlevideo.com') return answer(url.pathname.slice(1), new Headers(init.headers));
   throw new Error(`the checks do not use the internet: ${url.hostname}`);
 };

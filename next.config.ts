@@ -7,6 +7,8 @@ const config: NextConfig = {
   serverExternalPackages: ['ffmpeg-static', '@electric-sql/pglite'],
   outputFileTracingIncludes: {
     '/api/admin/sounds': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
+    '/api/admin/clips': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*', './.yt-dlp/yt-dlp'],
+    '/api/youtube-check': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*', './.yt-dlp/yt-dlp'],
     '/api/admin/level': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
     '/api/admin/presets': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],
     '/api/admin/rename': ['./node_modules/ffmpeg-static/ffmpeg', './assets/fonts/**/*'],

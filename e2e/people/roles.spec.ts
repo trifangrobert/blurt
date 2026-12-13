@@ -18,6 +18,7 @@ const ACTIONS: Action[] = [
   { route: 'likes/[id]', method: 'PUT', path: `/api/likes/${NOBODY}`, allowed: 204, needs: 'member' },
   { route: 'likes/[id]', method: 'DELETE', path: `/api/likes/${NOBODY}`, allowed: 204, needs: 'member' },
   { route: 'profile', method: 'PUT', path: '/api/profile', data: { name: '!' }, allowed: 400, needs: 'uploader' },
+  { route: 'admin/clips', method: 'POST', path: '/api/admin/clips', data: { video: 'not a video', start: 0, end: 30 }, allowed: 400, needs: 'uploader' },
   { route: 'admin/sounds', method: 'POST', path: '/api/admin/sounds', multipart: { title: 'No file' }, allowed: 400, needs: 'uploader' },
   { route: 'admin/sounds/[id]', method: 'DELETE', path: `/api/admin/sounds/${NOBODY}`, allowed: 404, needs: 'uploader' },
   { route: 'admin/refresh', method: 'POST', path: '/api/admin/refresh', allowed: 204, needs: 'uploader' },

@@ -17,3 +17,4 @@ e2e = "npm run e2e --"
 [dependencies]
 nodejs = "24.*"
 ffmpeg = ">=9.1.0,<10"
+yt-dlp = ">=2026.12.6,<2027"
