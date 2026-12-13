@@ -4,6 +4,7 @@ import { AccountHeader } from '@/components/AccountHeader';
 import { AdminTabs } from '@/components/Tabs';
 import { TagList } from '@/components/TagList';
 import { currentUser } from '@/lib/auth';
+import { listAll } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
 import { circleName } from '@/lib/profiles';
 import { listTags } from '@/lib/tags';
@@ -20,7 +21,7 @@ export default async function AdminTagsPage() {
     <main>
       <AccountHeader title="Admin" back="/" backLabel="All sounds" profileName={await circleName(user)} />
       <AdminTabs current="/admin/tags" waiting={await countWaiting()} />
-      <TagList tags={await listTags()} />
+      <TagList tags={await listTags()} sounds={await listAll()} />
     </main>
   );
 }

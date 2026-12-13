@@ -172,3 +172,47 @@ test('choose tags while adding a sound', async ({ page, people }) => {
   await page.goto('/');
   await expect(page.locator('.card').filter({ hasText: title }).getByRole('button', { name: `Show only ${name}` })).toBeVisible();
 });
+
+test('put one tag on many sounds at once', async ({ page, people }) => {
+  const admin = await people.admin(), name = short('Many'), [id, ...others] = await tags(page, admin, name, ...['X', 'Y', 'Z'].map(short)), key = unique('Batch').split(' ')[1];
+  const [a, b, c, full] = [await added(admin, `A ${key}`), await added(await people.uploader(), `B ${key}`), await added(admin, `C ${key}`), await added(admin, `Full ${key}`)];
+  expect(await tagged(admin, c, [others[0], id])).toBe(204);
+  expect(await tagged(admin, full, others)).toBe(204);
+  await people.inBrowser(page, admin);
+  await page.goto('/admin/tags');
+  const choose = page.getByRole('button', { name: `Choose sounds for ${name}` }), list = page.getByRole('dialog'), box = (title: string) => list.getByRole('checkbox', { name: title });
+  await choose.tap();
+  const save = list.getByRole('button', { name: /^Save/ });
+  await expect(save).toBeDisabled();
+  await list.getByRole('searchbox').fill(key);
+  await expect(list.getByRole('checkbox')).toHaveCount(4);
+  await expect(box(c.title)).toBeChecked();
+  await expect(box(full.title)).toBeDisabled();
+  // Someone changes another sound meanwhile: it must stay.
+  expect(await tagged(admin, a, [others[1]])).toBe(204);
+  await box(a.title).tap();
+  await box(c.title).tap();
+  await box(b.title).tap();
+  await list.getByRole('searchbox').fill('');
+  await expect(save).toHaveText('Save 3 changes');
+  await save.tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(list).toHaveCount(0);
+  await expect(choose).toHaveText('2 sounds');
+  // Closing without saving changes nothing.
+  await choose.tap();
+  await box(a.title).tap();
+  await list.getByRole('button', { name: 'Close' }).tap();
+  await expect(list).toHaveCount(0);
+  await expect(choose).toHaveText('2 sounds');
+
+  const many = async (add: unknown, remove: unknown) => (await admin.patch(`/api/admin/tags/${id}/sounds`, { data: { add, remove } })).status();
+  for (const bad of [null, 'x', ['x'], [5]]) expect(await many(bad, [])).toBe(400);
+  // Twice, or on a full one, does nothing.
+  expect(await many([a.id, full.id], [c.id])).toBe(204);
+  await page.goto('/');
+  await expect(stickers(page, a)).toHaveCount(2);
+  await expect(stickers(page, b)).toHaveCount(1);
+  await expect(stickers(page, c)).toHaveCount(1);
+  await expect(stickers(page, full)).toHaveCount(3);
+});

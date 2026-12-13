@@ -2,18 +2,21 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { MAX_PICTURE_BYTES, MAX_TAG_NAME } from '@/lib/limits';
+import type { Managed } from '@/lib/catalog';
 import type { Tag } from '@/lib/types';
 import { BinIcon, PencilIcon } from './icons';
 import { makeSticker } from './sticker';
+import { TagSounds } from './TagSounds';
 import { errorOf } from './useManage';
 
 type Counted = Tag & { sounds: number };
 const many = (n: number) => `${n} ${n === 1 ? 'sound' : 'sounds'}`;
 
-export function TagList({ tags }: { tags: Counted[] }) {
+export function TagList({ tags, sounds }: { tags: Counted[]; sounds: Managed[] }) {
   const router = useRouter();
   const [at, setAt] = useState<{ n: number; of: number } | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null), [choosing, setChoosing] = useState<string | null>(null);
+  const chosen = tags.find((t) => t.id === choosing);
   /** The file's name becomes the tag's name. */
   async function add(files: File[]) {
     const failed: string[] = [];
@@ -63,11 +66,15 @@ export function TagList({ tags }: { tags: Counted[] }) {
       ) : (
         <li key={t.id} className="card row">
           <img className="sticker" src={t.imageUrl} alt="" />
-          <span>{t.name}<small>{many(t.sounds)}</small></span>
+          <span>{t.name}<button className="choose" disabled={busy} aria-label={`Choose sounds for ${t.name}`} onClick={() => setChoosing(t.id)}>{t.sounds ? many(t.sounds) : 'Choose sounds'}</button></span>
           <button className="btn icon" disabled={busy} aria-label={`Rename ${t.name}`} onClick={() => setEditing({ id: t.id, name: t.name })}><PencilIcon /></button>
           <button className="btn icon" disabled={busy} aria-label={`Delete ${t.name}`} onClick={() => remove(t)}><BinIcon /></button>
         </li>
       )))}</ul>
+      {chosen && <TagSounds tag={chosen} sounds={sounds} busy={busy} onClose={() => setChoosing(null)} onSave={async (changes) => {
+        await send(`${chosen.id}/sounds`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }, 'Saved.');
+        setChoosing(null);
+      }} />}
     </section>
   );
 }
