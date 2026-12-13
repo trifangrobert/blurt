@@ -57,6 +57,8 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
 `CREATE TABLE IF NOT EXISTS tags (id text PRIMARY KEY, name text NOT NULL, image_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
 `CREATE UNIQUE INDEX IF NOT EXISTS tags_name ON tags (lower(name))`,
 `ALTER TABLE sounds ADD COLUMN IF NOT EXISTS tags text[] NOT NULL DEFAULT '{}' CHECK (cardinality(tags) <= 3)`,
+// Attempts to get a sound from YouTube. Only when and by whom, never which video.
+`CREATE TABLE IF NOT EXISTS clips (id text PRIMARY KEY, user_id text NOT NULL, at timestamptz NOT NULL DEFAULT now(), done boolean NOT NULL DEFAULT false)`,
 ];
 
 async function connect(): Promise<Query> {

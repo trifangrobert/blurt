@@ -29,3 +29,5 @@ temp/
 
 # Throwaway device tests (contain a private tailnet hostname)
 phone-test/
+# The key next to the fetcher, on the computer it runs on
+secret.env

@@ -18,6 +18,7 @@ export const MicIcon = () => <Svg><rect x="9" y="3" width="6" height="11" rx="3"
 export const RecordIcon = () => <Svg fill><circle cx="12" cy="12" r="6" /></Svg>;
 export const StopIcon = () => <Svg fill><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></Svg>;
 export const PadsIcon = () => <Svg><rect x="4" y="4" width="6.500" height="6.500" rx="1.800" /><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800" /><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800" /><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800" /></Svg>;
+export const ScissorsIcon = () => <Svg><circle cx="6" cy="6.500" r="2.500" /><circle cx="6" cy="17.500" r="2.500" /><path d="M8.200 7.900 20 17M8.200 16.100 20 7" /></Svg>;
 export const CloseIcon = () => <Svg><path d="m7 7 10 10M17 7 7 17" /></Svg>;
 export const Mark = () => (
   <svg className="mark" viewBox="0 0 600 600" aria-hidden="true">

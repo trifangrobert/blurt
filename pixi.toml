@@ -13,7 +13,10 @@ typecheck = "npm run typecheck"
 test = "npm test"
 e2e-install = "npm run e2e:install"
 e2e = "npm run e2e --"
+# Gets sounds from YouTube links. Reads FETCHER_SECRET from .env.local.
+fetcher = "node --env-file=.env.local src/fetcher/server.ts"
 
 [dependencies]
 nodejs = "24.*"
 ffmpeg = ">=9.1.0,<10"
+yt-dlp = ">=2026.12.6,<2027"

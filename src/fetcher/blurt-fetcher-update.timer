@@ -1,0 +1,10 @@
+[Unit]
+Description=Newest yt-dlp for Blurt, every Monday night
+
+[Timer]
+OnCalendar=Mon 04:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Gets sounds from YouTube links for Blurt
+
+[Service]
+ExecStart=%h/Projects/blurt-fetcher/run.sh
+ExecStop=/usr/bin/podman stop -t 5 blurt-fetcher
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=default.target

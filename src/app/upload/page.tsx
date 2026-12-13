@@ -6,6 +6,7 @@ import { SignIn } from '@/components/SignIn';
 import { UploadForm } from '@/components/UploadForm';
 import { currentUser } from '@/lib/auth';
 import { circleName, publicName } from '@/lib/profiles';
+import { canClip } from '@/lib/clips';
 import { canUpload } from '@/lib/roles';
 import { listTags } from '@/lib/tags';
 
@@ -31,7 +32,7 @@ export default async function UploadPage() {
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} request={user.request} />}
-      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} tags={await listTags()} />}
+      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} tags={await listTags()} youtube={canClip()} />}
     </main>
   );
 }

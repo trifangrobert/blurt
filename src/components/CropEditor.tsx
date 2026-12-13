@@ -10,7 +10,9 @@ const GRIP = 24, WIDE = 72;
 const clock = (s: number) => { const t = Math.round(s * 10); return `${Math.floor(t / 600)}:${((t % 600) / 10).toFixed(1).padStart(4, '0')}`; };
 
 /** Choose a part of the picked file and see the result. Nothing leaves the device here. */
-export function CropEditor({ file, seconds, title, author, onCrop }: { file: File; seconds: number; title: string; author: string | null; onCrop: (c: Crop | null) => void }) {
+export function CropEditor({ file, seconds, clipped = false, title, author, onCrop }: { file: File; seconds: number; /** Just taken from a video. */ clipped?: boolean; title: string; author: string | null; onCrop: (c: Crop | null) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (clipped) box.current?.scrollIntoView({ behavior: 'smooth' }); }, [clipped]);
   const audio = useRef<HTMLAudioElement>(null), frame = useRef(0);
   // The whole file, to find the right place. Separate, so it never moves the result's player.
   const listen = useRef<HTMLAudioElement>(null), listenFrame = useRef(0);
@@ -73,8 +75,8 @@ export function CropEditor({ file, seconds, title, author, onCrop }: { file: Fil
     setCrop(next);
   }
   return (
-    <div className="crop">
-      <div className="crop-head"><span>Choose the part to keep</span>{cropped && <button type="button" className="reset" onClick={() => apply(wholeOrFirstPart(seconds))}>Reset</button>}</div>
+    <div className="crop" ref={box}>
+      <div className="crop-head"><span>{clipped ? 'Trim your clip' : 'Choose the part to keep'}</span>{cropped && <button type="button" className="reset" onClick={() => apply(wholeOrFirstPart(seconds))}>Reset</button>}</div>
       {seconds > MAX_SECONDS + 0.5 && <p className="hint">This file is {clock(seconds)} long. Keep up to {MAX_SECONDS} seconds.</p>}
       <div className="crop-wave" onPointerDown={(e) => {
         if (e.target instanceof HTMLInputElement || !e.isPrimary) return;
