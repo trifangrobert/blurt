@@ -9,8 +9,8 @@ const ID = 'aqz-KE-bpKQ';
 test('links to a video', () => {
   for (const link of [`https://www.youtube.com/watch?v=${ID}`, `http://youtube.com/watch?app=desktop&v=${ID}&list=PL1`, `https://m.youtube.com/watch?v=${ID}`, `https://music.youtube.com/watch?v=${ID}`,
     `https://youtu.be/${ID}?si=abc`, `youtu.be/${ID}`, `https://www.youtube.com/shorts/${ID}?feature=share`, `https://youtube.com/live/${ID}`, ` Look at this https://youtu.be/${ID} haha`])
-    assert.deepEqual(parseLink(link), { id: ID, at: 0 }, link);
-  for (const [t, at] of [['t=83', 83], ['t=83s', 83], ['t=1m23s', 83], ['start=5', 5], ['t=nope', 0]] as const) assert.deepEqual(parseLink(`https://youtu.be/${ID}?${t}`), { id: ID, at });
+    assert.deepEqual(parseLink(link), { id: ID, at: 0, short: link.includes('/shorts/') }, link);
+  for (const [t, at] of [['t=83', 83], ['t=83s', 83], ['t=1m23s', 83], ['start=5', 5], ['t=nope', 0]] as const) assert.deepEqual(parseLink(`https://youtu.be/${ID}?${t}`), { id: ID, at, short: false });
 });
 test('links that are not', () => {
   for (const link of ['', 'hello', ID, 'https://youtube.com/', 'https://www.youtube.com/@someone', 'https://www.youtube.com/playlist?list=PL1', `https://youtube.com.evil.com/watch?v=${ID}`, `https://evil.com/youtu.be/${ID}`,
