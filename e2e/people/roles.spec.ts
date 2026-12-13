@@ -28,6 +28,7 @@ const ACTIONS: Action[] = [
   { route: 'admin/tags', method: 'POST', path: '/api/admin/tags', multipart: { name: 'No picture' }, allowed: 400, needs: 'admin' },
   { route: 'admin/tags/[id]', method: 'PATCH', path: `/api/admin/tags/${NOBODY}`, data: { name: 'New' }, allowed: 404, needs: 'admin' },
   { route: 'admin/tags/[id]', method: 'DELETE', path: `/api/admin/tags/${NOBODY}`, allowed: 404, needs: 'admin' },
+  { route: 'admin/tags/[id]/sounds', method: 'PATCH', path: `/api/admin/tags/${NOBODY}/sounds`, data: { add: [], remove: [] }, allowed: 404, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'PATCH', path: '/api/admin/users/google:0', data: { status: 'uploader' }, allowed: 404, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'DELETE', path: '/api/admin/users/google:0', allowed: 404, needs: 'admin' },
 ];

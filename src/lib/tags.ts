@@ -57,3 +57,11 @@ export async function tagSound(id: string, owner: string | null, tags: string[])
     `UPDATE sounds SET tags = ARRAY(SELECT t.id FROM tags t WHERE t.id = ANY($3::text[]) ORDER BY array_position($3::text[], t.id))
      WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2) RETURNING id`, [id, owner, tags])).length > 0;
 }
+/** Sounds that have three other tags already are left as they are. False when there is no such tag. */
+export async function tagMany(id: string, add: string[], remove: string[]): Promise<boolean> {
+  return (await q(
+    `WITH tag AS (SELECT id FROM tags WHERE id = $1),
+     changed AS (UPDATE sounds s SET tags = CASE WHEN tag.id = ANY(s.tags) THEN array_remove(s.tags, tag.id) ELSE array_append(s.tags, tag.id) END FROM tag
+       WHERE (s.id = ANY($2::uuid[]) AND NOT tag.id = ANY(s.tags) AND cardinality(s.tags) < ${MAX_TAGS}) OR (s.id = ANY($3::uuid[]) AND tag.id = ANY(s.tags)))
+     SELECT id FROM tag`, [id, add, remove])).length > 0;
+}
