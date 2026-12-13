@@ -24,6 +24,10 @@ const ACTIONS: Action[] = [
   { route: 'admin/rename', method: 'POST', path: '/api/admin/rename', data: { id: NOBODY, title: 'New' }, allowed: 404, needs: 'uploader' },
   { route: 'admin/level', method: 'POST', path: '/api/admin/level', data: { id: NOBODY }, allowed: 409, needs: 'admin' },
   { route: 'admin/presets', method: 'POST', path: '/api/admin/presets', multipart: { key: 'not a sound' }, allowed: 400, needs: 'admin' },
+  { route: 'admin/sounds/[id]/tags', method: 'PUT', path: `/api/admin/sounds/${NOBODY}/tags`, data: { tags: [] }, allowed: 404, needs: 'uploader' },
+  { route: 'admin/tags', method: 'POST', path: '/api/admin/tags', multipart: { name: 'No picture' }, allowed: 400, needs: 'admin' },
+  { route: 'admin/tags/[id]', method: 'PATCH', path: `/api/admin/tags/${NOBODY}`, data: { name: 'New' }, allowed: 404, needs: 'admin' },
+  { route: 'admin/tags/[id]', method: 'DELETE', path: `/api/admin/tags/${NOBODY}`, allowed: 404, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'PATCH', path: '/api/admin/users/google:0', data: { status: 'uploader' }, allowed: 404, needs: 'admin' },
   { route: 'admin/users/[id]', method: 'DELETE', path: '/api/admin/users/google:0', allowed: 404, needs: 'admin' },
 ];
@@ -63,6 +67,7 @@ test('nothing can be changed from another site, even by the admin', async ({ peo
 const PAGES: Record<string, Record<Role, string>> = {
   '/admin': { guest: '/signin?next=%2Fadmin', member: '/upload', waiting: '/upload', declined: '/upload', uploader: '/upload', admin: 'shown' },
   '/admin/sounds': { guest: '/signin?next=%2Fadmin%2Fsounds', member: '/upload', waiting: '/upload', declined: '/upload', uploader: '/upload', admin: 'shown' },
+  '/admin/tags': { guest: '/signin?next=%2Fadmin%2Ftags', member: '/upload', waiting: '/upload', declined: '/upload', uploader: '/upload', admin: 'shown' },
   '/profile': { guest: '/signin?next=%2Fprofile', member: '/profile/liked', waiting: '/profile/liked', declined: '/profile/liked', uploader: 'shown', admin: 'shown' },
   '/profile/liked': { guest: '/signin?next=%2Fprofile%2Fliked', member: 'shown', waiting: 'shown', declined: 'shown', uploader: 'shown', admin: 'shown' },
   '/profile/details': { guest: '/signin?next=%2Fprofile%2Fdetails', member: 'shown', waiting: 'shown', declined: 'shown', uploader: 'shown', admin: 'shown' },

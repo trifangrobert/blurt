@@ -10,5 +10,5 @@ export function Tabs({ label, tabs, current }: { label: string; tabs: Tab[]; cur
     </nav>
   );
 }
-export const AdminTabs = ({ current, waiting }: { current: '/admin' | '/admin/sounds'; waiting: number }) =>
-  <Tabs label="Admin" current={current} tabs={[{ href: '/admin', label: 'People', waiting }, { href: '/admin/sounds', label: 'Sounds' }]} />;
+export const AdminTabs = ({ current, waiting }: { current: '/admin' | '/admin/sounds' | '/admin/tags'; waiting: number }) =>
+  <Tabs label="Admin" current={current} tabs={[{ href: '/admin', label: 'People', waiting }, { href: '/admin/sounds', label: 'Sounds' }, { href: '/admin/tags', label: 'Tags' }]} />;

@@ -4,13 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Crop } from '@/lib/crop';
 import { MAX_BYTES, MAX_DECODED_SECONDS, MAX_PICKED_BYTES, MAX_SECONDS } from '@/lib/limits';
+import type { Tag } from '@/lib/types';
 import { CropEditor } from './CropEditor';
 import { cutToWav } from './cut';
 import { takeFile } from './handoff';
 import { RecordButton } from './RecordButton';
+import { TagPicker } from './TagPicker';
 import { durationOf, uploadSound, type Progress } from './upload';
 
-export function UploadForm({ author }: { author: string | null }) {
+export function UploadForm({ author, tags }: { author: string | null; tags: Tag[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(''), [added, setAdded] = useState<{ title: string; slug: string } | null>(null);
@@ -21,7 +23,7 @@ export function UploadForm({ author }: { author: string | null }) {
   // A recording takes the place of the picked file. A new take throws away one that is still running.
   const [recorded, setRecorded] = useState<File | null>(null), [recording, setRecording] = useState(false), [take, setTake] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(''), [chosen, setChosen] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null), cancelled = useRef(false);
   const [uploading, setUploading] = useState(false), [cancelling, setCancelling] = useState(false);
@@ -40,11 +42,13 @@ export function UploadForm({ author }: { author: string | null }) {
         data.set('file', small);
       }
       const sound = await uploadSound(data, setProgress);
+      // Tagging also refreshes the list. The sound is there either way, so a failure only leaves it without tags.
+      const tagged = !chosen.length || cancelled.current || (await fetch(`/api/admin/sounds/${sound.id}/tags`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: chosen }) }).catch(() => null))?.ok;
       await fetch('/api/admin/refresh', { method: 'POST' }).catch(() => {});
       if (cancelled.current) {
         const undo = await fetch(`/api/admin/sounds/${sound.id}`, { method: 'DELETE' }).catch(() => null);
         setMessage(undo?.ok ? 'Cancelled, nothing was added.' : `Could not cancel: delete "${sound.title}" in your profile.`);
-      } else { clear(); setAdded(sound); }
+      } else { clear(); if (tagged) setAdded(sound); else setMessage(`"${sound.title}" was added, but without its tags. Add them in your profile.`); }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Something went wrong.');
     } finally { setBusy(false); setUploading(false); setCancelling(false); setProgress(null); router.refresh(); }
@@ -64,7 +68,7 @@ export function UploadForm({ author }: { author: string | null }) {
   // A mashup from the pads.
   useEffect(() => { const f = takeFile(); if (f) { setRecorded(f); setDirty(true); check(f); } }, []);
   function startRecording() { check(null); setRecorded(null); if (input.current) input.current.value = ''; setRecording(true); setDirty(true); }
-  function clear() { form.current?.reset(); setRecorded(null); setRecording(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setProblem(''); }
+  function clear() { form.current?.reset(); setRecorded(null); setRecording(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setChosen([]); setProblem(''); }
   // Cutting the connection would not reliably stop the server, or could stop it
   // before it cleans up. So let the upload finish, then remove it.
   function cancel() {
@@ -78,6 +82,7 @@ export function UploadForm({ author }: { author: string | null }) {
         <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input ref={input} name="file" type="file" disabled={busy || recording} accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required={!recorded} aria-invalid={Boolean(problem)} onChange={(e) => { setRecorded(null); check(e.target.files?.[0] ?? null); }} /></label>
         <RecordButton key={take} again={recorded?.name === 'recording.wav'} disabled={busy} onStart={startRecording} onEnd={() => setRecording(false)} onFile={(f) => { setRecorded(f); check(f); }} onProblem={setMessage} />
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} title={title} author={author} onCrop={onCrop} /></fieldset>}
+        <TagPicker tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setDirty(true); }} />
         <div className="actions">
           <button className="btn primary" disabled={busy || recording || Boolean(problem)}>Add sound</button>
           <button type="button" className="btn" disabled={cancelling || (!dirty && !uploading)} onClick={cancel}>Cancel</button>

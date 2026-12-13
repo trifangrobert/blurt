@@ -53,6 +53,10 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS sounds (
 `ALTER TABLE sounds ADD COLUMN IF NOT EXISTS old_m4a_url text`,
 // Apart from sounds, so they never show up on the main page, in likes or in anyone's list.
 `CREATE TABLE IF NOT EXISTS preset_sounds (key text PRIMARY KEY, id uuid NOT NULL, m4a_url text NOT NULL)`,
+// Only the admin makes tags. A sound keeps the ids of its own, in the order they were chosen.
+`CREATE TABLE IF NOT EXISTS tags (id text PRIMARY KEY, name text NOT NULL, image_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
+`CREATE UNIQUE INDEX IF NOT EXISTS tags_name ON tags (lower(name))`,
+`ALTER TABLE sounds ADD COLUMN IF NOT EXISTS tags text[] NOT NULL DEFAULT '{}' CHECK (cardinality(tags) <= 3)`,
 ];
 
 async function connect(): Promise<Query> {

@@ -31,7 +31,7 @@ const many = (n: number, what: string) => `${n.toLocaleString('en')} ${what}${n 
 const NAMES: Record<App, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', imessage: 'iMessage' };
 
 /** `full` always shows the fallback options; otherwise they appear after a share attempt. */
-export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void }) {
+export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sound; full?: boolean; onAuthor?: (name: string) => void; onTag?: (id: string) => void }) {
   const likes = useLikes(), liked = likes.liked(sound.id), likeCount = likes.count(sound.id), stats = likes.stats(sound.id);
   const card = useRef<HTMLLIElement>(null), audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setPlaying] = useState(false), [note, setNote] = useState(''), [tried, setTried] = useState(full);
@@ -148,6 +148,9 @@ export function SoundCard({ sound, full = false, onAuthor }: { sound: Sound; ful
 
   return (
     <li className="card" id={`sound-${sound.id}`} ref={card}>
+      {sound.tags.length > 0 && <div className="stickers" role="group" aria-label={`Tags of ${sound.title}`}>{sound.tags.map((t) => (onTag
+        ? <button key={t.id} aria-label={`Show only ${t.name}`} title={t.name} onClick={() => onTag(t.id)}><img className="sticker" src={t.imageUrl} alt="" /></button>
+        : <img key={t.id} className="sticker" src={t.imageUrl} alt={t.name} title={t.name} />))}</div>}
       <div className="head">
         <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
         {!sound.author && numbers}

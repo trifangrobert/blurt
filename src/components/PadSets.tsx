@@ -24,7 +24,7 @@ export function PadSets({ have }: { have: number }) {
     router.refresh();
   }
   return (
-    <div className="padsets">
+    <div className="picker">
       <label className="btn">{at ? `Adding ${at.n} of ${at.of}` : `Pad sets: ${have} of ${PRESET_KEYS.length} sounds`}<input type="file" multiple accept=".wav,.mp3,.m4a,.ogg" aria-label="Add pad set sounds" disabled={!!at} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) add(files); }} /></label>
       <p role="status" className="note">{message}</p>
     </div>

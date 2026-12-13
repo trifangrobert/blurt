@@ -8,6 +8,7 @@ import { currentUser } from '@/lib/auth';
 import { listOwn } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
 import { canUpload } from '@/lib/roles';
+import { listTags } from '@/lib/tags';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Your sounds', robots: { index: false } };
@@ -19,7 +20,7 @@ export default async function ProfileSoundsPage() {
   return (
     <main>
       <ProfileHeader user={user} current="/profile" />
-      <SoundList sounds={await listOwn(user)} searchLabel="Search your sounds" empty="Sounds you add will be listed here." />
+      <SoundList sounds={await listOwn(user)} tags={await listTags()} searchLabel="Search your sounds" empty="Sounds you add will be listed here." />
       <Link href="/upload" className="btn add"><UploadIcon />Upload a sound</Link>
     </main>
   );

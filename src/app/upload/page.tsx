@@ -7,6 +7,7 @@ import { UploadForm } from '@/components/UploadForm';
 import { currentUser } from '@/lib/auth';
 import { circleName, publicName } from '@/lib/profiles';
 import { canUpload } from '@/lib/roles';
+import { listTags } from '@/lib/tags';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Add sounds', robots: { index: false } };
@@ -30,7 +31,7 @@ export default async function UploadPage() {
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} request={user.request} />}
-      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} />}
+      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} tags={await listTags()} />}
     </main>
   );
 }

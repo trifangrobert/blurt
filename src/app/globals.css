@@ -176,8 +176,19 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .pad { align-content: center; } .pad small { position: relative; margin-top: 3px; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--pad) 55%, var(--surface)); font-size: 11px; line-height: 16px; } .plain .pad small { opacity: .45; }
 .pad:has(small) span { -webkit-line-clamp: 2; line-clamp: 2; }
 .sets { flex: none; margin-bottom: 12px; } .sets button { flex: 1 1 auto; min-width: 0; padding: 0 4px; } .pick li small { margin-left: 8px; color: var(--muted); font-size: 13px; }
-.padsets { margin-bottom: 12px; } .padsets .btn { position: relative; cursor: pointer; } .padsets input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .padsets .btn:has(:focus-visible) { outline: 3px solid var(--clay); outline-offset: 2px; } .padsets .btn:has(:disabled) { opacity: .6; }
+.picker { margin-bottom: 12px; } .picker .btn { position: relative; cursor: pointer; } .picker input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .picker .btn:has(:focus-visible) { outline: 3px solid var(--clay); outline-offset: 2px; } .picker .btn:has(:disabled) { opacity: .6; }
 @media (max-width: 520px) { .pad-bar { gap: 6px; } .pad-bar .btn { font-size: 15px; } }
 @media (max-width: 360px) { .effects button, .pad-bar .btn, .paint-row .hint { font-size: 14px; } .pad-bar .btn:first-child:not(:only-child) svg { display: none; } }
 @media (max-height: 600px) and (orientation: portrait) { .pads { gap: 6px; } .sets, .paint-row.alone { margin-bottom: 8px; } .paint { gap: 4px; margin-bottom: 8px; } .paint-row .chip { min-height: 36px; } .switch { height: 36px; } }
 @media (orientation: landscape) and (max-height: 560px) { .paint { grid-template-columns: 1fr 1fr; } .pad-top { display: flex; flex-wrap: wrap; column-gap: 12px; } .pad-top > * { flex: 1 1 40%; } .pad-top > .alone { flex-basis: 100%; } }
+/* Tags are stickers: on the top edge of a card, a bit crooked, clear of the heart and the Sort menu. */
+.sticker { display: block; flex: none; width: auto; height: 36px; max-width: 76px; object-fit: contain; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
+.card:has(> .stickers) { position: relative; } .list:has(.stickers) { row-gap: 26px; margin-top: 22px; } .sort + .list:has(.stickers) { margin-top: 16px; }
+.stickers { position: absolute; z-index: 1; top: -18px; right: 58px; display: flex; gap: 3px; } .stickers button { position: relative; padding: 0; border: 0; background: none; } .stickers button::after { content: ''; position: absolute; inset: -8px -1px 0; }
+.stickers > :nth-child(odd) { rotate: -6deg; } .stickers > :nth-child(even) { rotate: 5deg; }
+.tag-row { display: flex; gap: 4px; margin: -4px -16px 4px; padding: 4px 12px 8px; overflow-x: auto; scrollbar-width: none; } .tag-row::-webkit-scrollbar { display: none; }
+.tag-row button { flex: none; display: grid; justify-items: center; align-content: start; gap: 4px; width: 82px; padding: 7px 2px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; } .tag-row .sticker { height: 48px; }
+.tag-row button[aria-pressed=true] { background: var(--sunken); color: var(--text); } .tag-row button:focus-visible { outline-offset: -2px; }
+.tag-picker { display: flex; flex-wrap: wrap; gap: 8px; } .tag-picker legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 14px; } .rename .tag-picker { grid-column: 1 / -1; margin: 4px 0; }
+.tag-picker .chip { padding: 0 14px 0 8px; border-color: var(--line); } .tag-picker .chip img { height: 28px; max-width: 48px; object-fit: contain; } .tag-picker .chip[aria-pressed=true] { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 18%, var(--surface)); } .tag-picker .chip:disabled { opacity: .45; }
+.row > .sticker { width: 52px; } .tagged { display: flex; gap: 4px; margin-top: 4px; } .tagged .sticker { height: 24px; } .picker .hint { margin: 8px 0 0; }

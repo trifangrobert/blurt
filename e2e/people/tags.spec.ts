@@ -1,0 +1,174 @@
+import type { APIRequestContext, Page } from '@playwright/test';
+import type { Sound } from '../../src/lib/types.ts';
+import { added, expect, test, unique } from '../people.ts';
+import { picture } from '../picture.ts';
+
+let made = 0;
+const short = (name: string) => `${name} ${process.pid.toString(36)}${Date.now().toString(36).slice(-5)}${made++}`;
+const file = (name: string, buffer = picture(40, 40)) => ({ name, mimeType: 'image/png', buffer });
+const create = (admin: APIRequestContext, name: string, buffer = picture(40, 40)) => admin.post('/api/admin/tags', { multipart: { name, file: file('x.png', buffer) } });
+const tagged = async (who: APIRequestContext, s: Sound, tags: unknown) => (await who.put(`/api/admin/sounds/${s.id}/tags`, { data: { tags } })).status();
+/** Makes tags and gives back their ids, which only the pages know. */
+async function tags(page: Page, admin: APIRequestContext, ...names: string[]) {
+  for (const n of names) expect((await create(admin, n)).status()).toBe(204);
+  const html = (await (await admin.get('/admin/tags')).text()).replaceAll('\\"', '"');
+  return names.map((n) => html.match(new RegExp(`"id":"([0-9a-f-]{36})","name":"${n}"`))![1]);
+}
+const card = (page: Page, s: Sound) => page.locator(`#sound-${s.id}`);
+const stickers = (page: Page, s: Sound) => card(page, s).locator('.stickers button');
+
+test('the admin adds tags by file name, gives one a new picture, renames and deletes', async ({ page, people }) => {
+  const admin = await people.admin(), a = short('Car'), b = short('Cube'), renamed = short('Van');
+  await people.inBrowser(page, admin);
+  await page.goto('/admin/tags');
+  const input = page.getByLabel('Add tags'), row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
+  await input.setInputFiles([file(`${a}.png`), file(`${b}.png`), file('broken.png', Buffer.from('not a picture')), file(`${'long'.repeat(10)}.png`)]);
+  await expect(page.getByText(/^Added 2\. Not added: broken\.png, (long)+\.png\./)).toBeVisible();
+  const sound = await added(admin, unique('Tagged')), [idA, idB] = await tags(page, admin, a, b);
+  expect(await tagged(admin, sound, [idA, idB])).toBe(204);
+
+  await page.reload();
+  await expect(row(a)).toContainText('1 sound');
+  const picked = row(a).locator('img'), first = (await picked.getAttribute('src'))!;
+  expect((await admin.get(first)).headers()['content-type']).toBe('image/png');
+  await input.setInputFiles([file(`${a.toUpperCase()}.png`, picture(60, 30))]);
+  await expect(page.getByText('Added 1.')).toBeVisible();
+  await expect(row(a.toUpperCase())).toContainText('1 sound');
+  await expect(picked).not.toHaveAttribute('src', first);
+  expect((await admin.get(first)).status()).toBe(404);
+
+  await row(a).getByRole('button', { name: /^Rename/ }).tap();
+  const name = page.getByLabel(/^New name for/);
+  await name.fill(b.toUpperCase());
+  await page.getByRole('button', { name: 'Save' }).tap();
+  await expect(page.getByText('There is already a tag with that name.')).toBeVisible();
+  await name.fill(renamed);
+  await page.getByRole('button', { name: 'Save' }).tap();
+  await expect(page.getByText('Renamed.')).toBeVisible();
+
+  const last = (await row(renamed).locator('img').getAttribute('src'))!;
+  page.once('dialog', (d) => { expect(d.message()).toContain('It comes off 1 sound.'); d.accept(); });
+  await row(renamed).getByRole('button', { name: /^Delete/ }).tap();
+  await expect(page.getByText('Deleted.')).toBeVisible();
+  expect((await admin.get(last)).status()).toBe(404);
+  await page.goto('/');
+  await expect(stickers(page, sound)).toHaveCount(1);
+  await expect(stickers(page, sound)).toHaveAccessibleName(`Show only ${b}`);
+});
+
+test('a picture is cut to its shape and gets a white edge', async ({ page, people }) => {
+  const admin = await people.admin(), name = short('Shape');
+  await people.inBrowser(page, admin);
+  await page.goto('/admin/tags');
+  // A red dot in a lot of empty space.
+  await page.getByLabel('Add tags').setInputFiles([file(`${name}.png`, picture(200, 100, (x, y) => (Math.hypot(x - 40, y - 50) < 20 ? [255, 0, 0, 255] : [0, 0, 0, 0])))]);
+  await expect(page.getByText('Added 1.')).toBeVisible();
+  const seen = await page.getByRole('listitem').filter({ hasText: name }).locator('img').evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const c = document.createElement('canvas'), x = c.getContext('2d')!;
+    c.width = img.naturalWidth; c.height = img.naturalHeight; x.drawImage(img, 0, 0);
+    const at = (px: number, py: number) => [...x.getImageData(px, py, 1, 1).data];
+    return { width: c.width, height: c.height, corner: at(2, 2)[3], edge: at(c.width / 2, 6), middle: at(c.width / 2, c.height / 2) };
+  });
+  expect(Math.abs(seen.width - seen.height)).toBeLessThan(8);
+  expect(seen).toMatchObject({ corner: 0, edge: [255, 255, 255, 255], middle: [255, 0, 0, 255] });
+});
+
+test('uploaders tag their own sounds, three at most', async ({ page, people }) => {
+  const admin = await people.admin(), who = await people.uploader(), sound = await added(who, unique('Mine'));
+  const names = ['One', 'Two', 'Three', 'Four'].map(short), ids = await tags(page, admin, ...names);
+  await people.inBrowser(page, who);
+  await page.goto('/profile');
+  const edit = page.getByRole('button', { name: `Edit ${sound.title}` }), tag = (i: number) => page.getByRole('button', { name: names[i], exact: true });
+  await edit.tap();
+  for (const i of [2, 0, 1]) await tag(i).tap();
+  await expect(tag(3)).toBeDisabled();
+  await page.getByRole('button', { name: 'Save' }).tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.goto('/');
+  const shown = () => stickers(page, sound).evaluateAll((all) => all.map((b) => b.getAttribute('title')));
+  // In the order they were chosen.
+  expect(await shown()).toEqual([names[2], names[0], names[1]]);
+
+  expect(await tagged(await people.uploader(), sound, [])).toBe(404);
+  expect(await tagged(who, sound, ids)).toBe(400);
+  for (const bad of [null, 'x', [5], ['x'], { length: 0 }]) expect(await tagged(who, sound, bad)).toBe(400);
+  await page.reload();
+  expect(await shown()).toHaveLength(3);
+  // One that is not there is left out, and the same one counts once.
+  expect(await tagged(who, sound, [ids[3], ids[3], '00000000-0000-4000-8000-000000000000'])).toBe(204);
+  await page.reload();
+  expect(await shown()).toEqual([names[3]]);
+
+  // Not only by the owner, and a title stays as it was.
+  await page.goto('/profile');
+  await edit.tap();
+  await tag(3).tap();
+  await page.getByRole('button', { name: 'Save' }).tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.goto('/');
+  await expect(card(page, sound).locator('h2')).toHaveText(sound.title);
+  await expect(stickers(page, sound)).toHaveCount(0);
+});
+
+test('only real stickers and names are taken', async ({ people }) => {
+  const admin = await people.admin();
+  for (const name of ['', '   ', 'x'.repeat(25)]) expect((await create(admin, name)).status()).toBe(400);
+  for (const bad of [Buffer.from('<svg/>'), Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), picture(700, 2)]) expect((await create(admin, short('Bad'), bad)).status()).toBe(400);
+  expect((await create(admin, short('Big'), Buffer.concat([picture(40, 40), Buffer.alloc(500 * 1024)]))).status()).toBe(413);
+});
+
+test('tap a sticker, use the row, or search the name', async ({ page, people }) => {
+  const admin = await people.admin(), name = short('Game'), other = short('Other'), [id, second] = await tags(page, admin, name, other);
+  const one = await added(admin, unique('One')), two = await added(admin, unique('Two')), plain = await added(admin, unique('Plain'));
+  expect(await tagged(admin, one, [id])).toBe(204);
+  expect(await tagged(admin, two, [second, id])).toBe(204);
+  await page.goto('/');
+  const titles = page.locator('.card h2'), row = page.getByRole('group', { name: 'Tags', exact: true }), button = row.getByRole('button', { name });
+  await stickers(page, two).last().tap();
+  await expect(titles).toHaveText([two.title, one.title]);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(button).toBeInViewport();
+  await button.tap();
+  await expect(card(page, plain)).toBeVisible();
+  await row.getByRole('button', { name: other }).tap();
+  await expect(titles).toHaveText([two.title]);
+  await row.getByRole('button', { name: other }).tap();
+  await page.getByRole('searchbox', { name: 'Search sounds' }).fill(name.toUpperCase());
+  await expect(titles).toHaveText([two.title, one.title]);
+  // On its own page the sticker only says what it is.
+  await page.goto(`/s/${one.slug}`);
+  await expect(page.getByRole('img', { name })).toBeVisible();
+});
+
+test('stickers do not cover the Sort menu or the heart', async ({ page, people }) => {
+  const admin = await people.admin(), ids = await tags(page, admin, ...['A', 'B', 'C'].map(short)), sound = await added(admin, unique('Newest'));
+  expect(await tagged(admin, sound, ids)).toBe(204);
+  for (const width of [320, 390, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    // Another test may have added a newer one: compare with this card, not only the first.
+    const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!, shown = await box(card(page, sound).locator('.stickers')), heart = await box(card(page, sound).locator('.heart'));
+    expect(shown.x).toBeGreaterThan(0);
+    expect(shown.y + shown.height).toBeLessThan(heart.y + heart.height / 2);
+    const sort = await box(page.getByLabel('Sort')), top = await box(page.locator('.list'));
+    expect(top.y - 18).toBeGreaterThan(sort.y + sort.height / 2 + 9);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test('choose tags while adding a sound', async ({ page, people }) => {
+  const admin = await people.admin(), name = short('New'), title = unique('With tag');
+  await tags(page, admin, name);
+  await people.inBrowser(page, await people.uploader());
+  await page.goto('/upload');
+  const { toneFile } = await import('../tone.ts');
+  await page.getByLabel('Title').fill(title);
+  await page.locator('input[name=file]').setInputFiles({ name: 'a.wav', mimeType: 'audio/wav', buffer: toneFile({ seconds: 1, from: 400 }) });
+  await page.getByRole('button', { name, exact: true }).tap();
+  await page.getByRole('button', { name: 'Add sound' }).tap();
+  await expect(page.getByText('Sound added.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('/');
+  await expect(page.locator('.card').filter({ hasText: title }).getByRole('button', { name: `Show only ${name}` })).toBeVisible();
+});

@@ -5,7 +5,7 @@ import { onVercel } from '@/lib/env';
 import { parseRange } from '@/lib/range';
 import { LOCAL_PUBLIC } from '@/lib/storage';
 
-const TYPES: Record<string, string> = { '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
+const TYPES: Record<string, string> = { '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png' };
 
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const root = LOCAL_PUBLIC();
