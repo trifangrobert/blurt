@@ -60,11 +60,11 @@ test('rename and delete your own sound', async ({ page, people }) => {
   const who = await people.uploader(), sound = await added(who, unique('Before')), title = unique('After');
   await people.inBrowser(page, who);
   await page.goto('/profile');
-  await page.getByRole('button', { name: `Rename ${sound.title}` }).tap();
+  await page.getByRole('button', { name: `Edit ${sound.title}` }).tap();
   const input = page.getByLabel(`New title for ${sound.title}`);
   await input.fill('Never mind');
   await input.press('Escape');
-  await page.getByRole('button', { name: `Rename ${sound.title}` }).tap();
+  await page.getByRole('button', { name: `Edit ${sound.title}` }).tap();
   await input.fill(title);
   await page.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('Renamed.')).toBeVisible();

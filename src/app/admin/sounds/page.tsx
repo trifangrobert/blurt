@@ -10,6 +10,7 @@ import { listAll, listUneven } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
 import { storedPresets } from '@/lib/presetList';
 import { circleName } from '@/lib/profiles';
+import { listTags } from '@/lib/tags';
 import { countWaiting } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export default async function AdminSoundsPage() {
       <AdminTabs current="/admin/sounds" waiting={await countWaiting()} />
       <EvenOut ids={await listUneven()} />
       <PadSets have={(await storedPresets()).length} />
-      <SoundList sounds={await listAll()} searchLabel="Search title or person" empty="No sounds yet." />
+      <SoundList sounds={await listAll()} tags={await listTags()} searchLabel="Search title or person" empty="No sounds yet." />
     </main>
   );
 }
