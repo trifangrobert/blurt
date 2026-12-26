@@ -1,0 +1,85 @@
+# Blurt
+
+A soundboard for short sounds, made to be shared into chats: https://blurt.roberttrifan.dev.
+Guests can listen and share, members can like, uploaders can add sounds, and one admin manages it all.
+Phones come first, above all the iPhone.
+
+This file is for coding agents. The repo is public: no secrets, private addresses or personal details
+in code, docs, commits or pull requests.
+
+## Working here
+
+- Discuss the approach before starting something new, and build and test it locally first.
+- Ask before pushing, deploying, creating accounts, or touching live data or the fetcher's computer.
+- One branch and pull request per change. The owner merges. Merging to `main` deploys to Vercel.
+- Add tests along with each feature.
+- Commit with the GitHub noreply address that `git log` shows, never a personal one.
+- Keep text in the app, comments and commits short and plain. Comments say why.
+
+## Commands
+
+Node 24. [pixi](https://pixi.sh) provides it, so nothing is installed system-wide.
+
+| Command | What it does |
+| --- | --- |
+| `pixi run install` | npm packages |
+| `pixi run dev` | the site on http://localhost:3000 |
+| `pixi run typecheck` | types |
+| `pixi run test` | unit tests in `tests/` |
+| `pixi run build` | production build |
+| `pixi run e2e-install` | the browser for the browser checks, once |
+| `pixi run e2e` | browser checks; one suite: `pixi run e2e --project=people` (`pads`, `people`, `sounds`) |
+| `pixi run fetcher` | the YouTube fetcher, locally |
+
+`pixi.toml` only lists `osx-arm64`. On another system, add its platform or use Node 24 and the npm
+scripts in `package.json`, as GitHub does.
+
+Settings go in `.env.local`; `.env.example` explains each one. With the database and Blob settings
+empty, everything stays in `.local/`. `SITE_URL` in the example is the live site: locally,
+leave it empty or use `http://localhost:3000`, or signing in fails. To sign in without Google, set
+`SESSION_SECRET` (32+ characters) and `DEV_ADMIN_PASSWORD` (12+). The browser checks use their own data and ignore your `.env` files.
+
+GitHub runs the types, unit tests and build next to the three browser suites, all in parallel. None are
+required for merging, and Vercel does not wait for them. That is on purpose for now.
+
+## Where things are
+
+Next.js (App Router) and React, on Vercel, with Neon Postgres and two Vercel Blob stores.
+
+- `src/app`: pages and API routes. `s/[slug]` is a sound's page and its chat preview.
+- `src/components`: the interface. `SoundCard.tsx` holds the share buttons.
+- `src/lib`: shared and server code. `limits.ts` has the limits, `db.ts` the database schema, `roles.ts`
+  who may do what, `convert.ts` the ffmpeg work.
+- `src/fetcher`: a separate program that gets sounds from YouTube links.
+- `e2e`: browser checks, with stand-ins for Google and YouTube.
+
+## Things that look wrong but are not
+
+Sharing was tested on real phones. Test there again before changing it.
+
+- **`og:video` is only for Discord.** iMessage and Discord get the sound's link and build a preview. Given both, iMessage picks the video, plays it muted and drops the
+  play button that `og:audio` gives.
+- **WhatsApp and Messenger get the M4A file alone.** With text next to it, WhatsApp never sends it. On
+  Macs the main button sends the MP4, because WhatsApp there shows audio files as documents.
+- **The M4A type differs by browser.** Chromium refuses to share `audio/mp4` even though `canShare()`
+  says yes, so it gets `audio/x-m4a`.
+- **There is a button per app** because the Web Share API does not say which app was picked.
+- **Files load before the tap.** Safari can refuse to share after waiting on the network.
+- **Instagram is left out.** It only takes video, and Blurt is about sound.
+
+Choices already made:
+
+- Loudness is evened out to -16 LUFS; -14 was a bit too loud. The preview before uploading keeps the
+  original volume.
+- Sounds are at most 30 seconds, and uploads to the server 4 MB. Larger files are cut in the browser first.
+- Audio and video never go in git.
+- Sign-in is Google only. The admin comes from `ADMIN_GOOGLE_ID`, never from the database.
+  `ADMIN_GITHUB_ID` only recognizes older uploads.
+
+## The YouTube fetcher
+
+YouTube refuses most requests from data centers, so `src/fetcher` runs on a computer at home and the
+site sends it signed requests. That computer has its own copy: merging does not update it. After changing
+`src/fetcher`, its files must be copied there and the container rebuilt; ask first. If links stop
+working, try its yt-dlp update before anything else. Commands are in
+[its README](src/fetcher/README.md).
