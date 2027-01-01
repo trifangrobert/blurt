@@ -207,4 +207,8 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .tag-sounds li label { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 4px 6px; border-radius: 12px; cursor: pointer; } .tag-sounds li span { flex: 1; min-width: 0; margin: 0 4px 0 8px; line-height: 1.25; overflow-wrap: anywhere; } .tag-sounds li small { display: block; margin: 0; }
 .tag-sounds li label:has(:checked) { background: color-mix(in srgb, var(--clay) 14%, var(--surface)); } .tag-sounds li label:has(:disabled) { opacity: .55; cursor: default; } .tag-sounds li input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--clay); } .tag-sounds li .sticker { height: 24px; max-width: 40px; }
 .btn.delete { gap: 8px; width: 100%; color: var(--muted); background: none; } .btn.delete svg { width: 20px; height: 20px; }
-@media (hover: hover) { .btn.delete:hover:not(:disabled) { border-color: #c93232; background: #c93232; color: #fff; } }
+@media (hover: hover) {
+  .btn.delete:hover:not(:disabled) { border-color: #c93232; background: #c93232; color: #fff; }
+  .edit .actions .primary:hover:not(:disabled) { border-color: var(--clay); background: var(--clay); color: #141413; }
+  .edit .actions a:hover { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 18%, var(--surface)); }
+}

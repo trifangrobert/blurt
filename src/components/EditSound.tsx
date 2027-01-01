@@ -52,7 +52,7 @@ export function EditSound({ sound, tags }: { sound: Sound; /** All there are to 
   async function del() { if (await remove(sound)) router.push('/'); }
   return (
     <>
-      <form className="panel" onSubmit={save}>
+      <form className="panel edit" onSubmit={save}>
         <label>Title<input required maxLength={MAX_TITLE} disabled={busy} value={title} onChange={(e) => { setTitle(e.target.value); setMessage(''); }} /></label>
         <TagPicker tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setMessage(''); }} />
         {loaded?.url === url
