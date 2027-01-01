@@ -26,6 +26,12 @@ export async function putPublic(key: string, body: Buffer, contentType: string):
   await writeLocal(LOCAL_PUBLIC(), key, body);
   return `/media/${key}`;
 }
+/** Puts something else at an address that is already in use. */
+export async function replacePublic(url: string, body: Buffer, contentType: string): Promise<void> {
+  const t = token('PUBLIC');
+  if (t) await put(decodeURIComponent(new URL(url).pathname.slice(1)), body, { access: 'public', contentType, token: t, addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 3600 });
+  else await writeLocal(LOCAL_PUBLIC(), url.replace(/^\/media\//, ''), body);
+}
 export async function putPrivate(key: string, body: Buffer): Promise<string> {
   const t = token('PRIVATE');
   if (t) await put(key, body, { access: 'private', contentType: 'application/octet-stream', token: t, addRandomSuffix: false });

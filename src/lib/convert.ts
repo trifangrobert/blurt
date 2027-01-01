@@ -39,6 +39,8 @@ export type Converted = { m4a: Buffer; mp4: Buffer; image: Buffer; durationMs: n
 export async function remake(stored: Buffer, title: string, even: boolean): Promise<Converted> {
   return work(stored, title, null, () => {}, true, even);
 }
+/** Keeps a part of the stored one. */
+export const trim = (stored: Buffer, title: string, crop: Crop, even: boolean): Promise<Converted> => work(stored, title, crop, () => {}, true, even);
 export const convert = (original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void = () => {}): Promise<Converted> => work(original, title, crop, onStep, false, true);
 
 async function work(original: Buffer, title: string, crop: Crop | null, onStep: (s: Step) => void, ours: boolean, even: boolean): Promise<Converted> {

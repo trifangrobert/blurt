@@ -10,7 +10,7 @@ const GRIP = 24, WIDE = 72;
 const clock = (s: number) => { const t = Math.round(s * 10); return `${Math.floor(t / 600)}:${((t % 600) / 10).toFixed(1).padStart(4, '0')}`; };
 
 /** Choose a part of the picked file and see the result. Nothing leaves the device here. */
-export function CropEditor({ file, seconds, clipped = false, title, author, onCrop }: { file: File; seconds: number; /** Just taken from a video. */ clipped?: boolean; title: string; author: string | null; onCrop: (c: Crop | null) => void }) {
+export function CropEditor({ file, seconds, clipped = false, plain = false, title, author, onCrop }: { file: File; seconds: number; /** Just taken from a video. */ clipped?: boolean; /** Only the player for the result, when the title is already on the page. */ plain?: boolean; title: string; author: string | null; onCrop: (c: Crop | null) => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { if (clipped) box.current?.scrollIntoView({ behavior: 'smooth' }); }, [clipped]);
   const audio = useRef<HTMLAudioElement>(null), frame = useRef(0);
@@ -96,9 +96,9 @@ export function CropEditor({ file, seconds, clipped = false, title, author, onCr
         <audio ref={listen} src={url} preload="auto" onPlay={() => { setListening(true); cancelAnimationFrame(listenFrame.current); follow(); }} onPause={(e) => { setListening(false); cancelAnimationFrame(listenFrame.current); if (!e.currentTarget.ended) setHead(e.currentTarget.currentTime); }} onEnded={() => { setListening(false); cancelAnimationFrame(listenFrame.current); seek(crop.start); }} />
       </div>
 
-      <div className="crop-head"><span>How it will look</span></div>
-      <div className="card final">
-        <div className="titles"><h2>{title.trim() || 'Your title'}</h2>{author && <p className="author"><span aria-hidden="true">{[...author][0]}</span>Added by {author}</p>}</div>
+      <div className="crop-head"><span>{plain ? 'How it will sound' : 'How it will look'}</span></div>
+      <div className={plain ? undefined : 'card final'}>
+        {!plain && <div className="titles"><h2>{title.trim() || 'Your title'}</h2>{author && <p className="author"><span aria-hidden="true">{[...author][0]}</span>Added by {author}</p>}</div>}
         <div className="player">
           <button type="button" className="play" aria-label={isPlaying ? 'Pause preview' : 'Play preview'} onClick={toggle}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</button>
           <Waveform levels={part} audio={audio} start={crop.start} duration={length} title="preview" />

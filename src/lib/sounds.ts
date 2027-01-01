@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { changed, COLS } from './catalog';
-import { convert, remake } from './convert';
+import { convert, remake, trim } from './convert';
 import type { Crop } from './crop';
 import { q } from './db';
 import type { Step } from './limits';
 import { newLinkId, slugify } from './slug';
-import { putPrivate, putPublic, readPrivate, removePrivate, removePublic } from './storage';
+import { putPrivate, putPublic, readPrivate, removePrivate, removePublic, replacePublic } from './storage';
 import type { Sound } from './types';
 
 /** The caller must refresh the list with changed() from a place that allows it. */
@@ -82,13 +82,40 @@ export async function levelSound(id: string): Promise<boolean> {
   return saved;
 }
 
+/** Keeps only a part, for good. The link stays, and so do the addresses in earlier messages, which then play the part too. */
+export async function trimSound(id: string, owner: string | null, crop: Crop): Promise<boolean> {
+  const [old] = await q<{ title: string; m4a: string; mp4: string; image: string; original: string; leveled: boolean; before: string | null; urls: string[] }>(
+    'SELECT title, leveled, m4a_url AS m4a, mp4_url AS mp4, image_url AS image, original_key AS original, old_m4a_url AS before, old_urls AS urls FROM sounds WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2)', [id, owner]);
+  if (!old) return false;
+  const out = await trim(await readPrivate(old.original), old.title, crop, old.leveled);
+  // New addresses for Blurt itself: browsers keep what they already played for a year.
+  const part = randomUUID().slice(0, 13), folder = `sounds/${id}/${part}`, name = slugify(old.title), key = `originals/${id}-${part}`, urls: string[] = [], earlier = [...old.urls, old.m4a, old.mp4];
+  let saved = false;
+  try {
+    await putPrivate(key, out.cropped!);
+    urls.push(await putPublic(`${folder}/${name}.m4a`, out.m4a, 'audio/mp4'));
+    urls.push(await putPublic(`${folder}/${name}.mp4`, out.mp4, 'video/mp4'));
+    urls.push(await putPublic(`${folder}/${name}.jpg`, out.image, 'image/jpeg'));
+    // Only if nobody changed or deleted it meanwhile.
+    saved = (await q('UPDATE sounds SET m4a_url = $4, mp4_url = $5, image_url = $6, original_key = $7, duration_ms = $8, old_urls = $9::text[] WHERE id = $1 AND mp4_url = $2 AND original_key = $3 RETURNING id',
+      [id, old.mp4, old.original, ...urls, key, out.durationMs, earlier])).length > 0;
+  } finally {
+    const all = old.before ? [...earlier, old.before] : earlier;
+    const tidy = await Promise.allSettled(saved
+      ? [removePublic([old.image]), removePrivate(old.original), ...all.map((u) => (u.endsWith('.mp4') ? replacePublic(u, out.mp4, 'video/mp4') : replacePublic(u, out.m4a, 'audio/mp4')))]
+      : [removePublic(urls), removePrivate(key)]);
+    for (const r of tidy) if (r.status === 'rejected') console.error('file cleanup failed for', id, r.reason);
+  }
+  return saved;
+}
+
 /** With an owner, deletes only if the sound is theirs. */
 export async function deleteSound(id: string, owner: string | null = null): Promise<boolean> {
-  const [row] = await q<{ m4a: string; mp4: string; image: string; original: string; before: string | null }>(
-    'DELETE FROM sounds WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2) RETURNING m4a_url AS m4a, mp4_url AS mp4, image_url AS image, original_key AS original, old_m4a_url AS before', [id, owner]);
+  const [row] = await q<{ m4a: string; mp4: string; image: string; original: string; before: string | null; urls: string[] }>(
+    'DELETE FROM sounds WHERE id = $1 AND ($2::text IS NULL OR uploader_id = $2) RETURNING m4a_url AS m4a, mp4_url AS mp4, image_url AS image, original_key AS original, old_m4a_url AS before, old_urls AS urls', [id, owner]);
   if (!row) return false;
   changed();
-  const results = await Promise.allSettled([removePublic([row.m4a, row.mp4, row.image, ...(row.before ? [row.before] : [])]), removePrivate(row.original)]);
+  const results = await Promise.allSettled([removePublic([row.m4a, row.mp4, row.image, ...row.urls, ...(row.before ? [row.before] : [])]), removePrivate(row.original)]);
   for (const r of results) if (r.status === 'rejected') console.error('file cleanup failed for', id, r.reason);
   return true;
 }

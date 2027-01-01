@@ -23,6 +23,7 @@ const ACTIONS: Action[] = [
   { route: 'admin/sounds/[id]', method: 'DELETE', path: `/api/admin/sounds/${NOBODY}`, allowed: 404, needs: 'uploader' },
   { route: 'admin/refresh', method: 'POST', path: '/api/admin/refresh', allowed: 204, needs: 'uploader' },
   { route: 'admin/rename', method: 'POST', path: '/api/admin/rename', data: { id: NOBODY, title: 'New' }, allowed: 404, needs: 'uploader' },
+  { route: 'admin/trim', method: 'POST', path: '/api/admin/trim', data: { id: NOBODY, start: 0, end: 1 }, allowed: 404, needs: 'uploader' },
   { route: 'admin/level', method: 'POST', path: '/api/admin/level', data: { id: NOBODY }, allowed: 409, needs: 'admin' },
   { route: 'admin/presets', method: 'POST', path: '/api/admin/presets', multipart: { key: 'not a sound' }, allowed: 400, needs: 'admin' },
   { route: 'admin/sounds/[id]/tags', method: 'PUT', path: `/api/admin/sounds/${NOBODY}/tags`, data: { tags: [] }, allowed: 404, needs: 'uploader' },

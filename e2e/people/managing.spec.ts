@@ -60,14 +60,14 @@ test('rename and delete your own sound', async ({ page, people }) => {
   const who = await people.uploader(), sound = await added(who, unique('Before')), title = unique('After');
   await people.inBrowser(page, who);
   await page.goto('/profile');
-  await page.getByRole('button', { name: `Edit ${sound.title}` }).tap();
-  const input = page.getByLabel(`New title for ${sound.title}`);
-  await input.fill('Never mind');
-  await input.press('Escape');
-  await page.getByRole('button', { name: `Edit ${sound.title}` }).tap();
+  await page.getByRole('link', { name: `Edit ${sound.title}` }).tap();
+  const input = page.getByLabel('Title'), save = page.getByRole('button', { name: 'Save' });
+  await expect(input).toHaveValue(sound.title);
+  await expect(save).toBeDisabled();
   await input.fill(title);
-  await page.getByRole('button', { name: 'Save' }).tap();
-  await expect(page.getByText('Renamed.')).toBeVisible();
+  await save.tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(save).toBeDisabled();
   // The link and the audio stay, and the picture is a new one.
   const html = await (await page.request.get(`/s/${sound.slug}`)).text();
   expect(html).toContain(title);
@@ -77,6 +77,7 @@ test('rename and delete your own sound', async ({ page, people }) => {
   const image = html.match(/\/media\/sounds\/[^"\\]+?\.jpg/)![0];
   expect((await page.request.get(image)).headers()['content-type']).toBe('image/jpeg');
 
+  await page.goto('/profile');
   page.once('dialog', (d) => d.dismiss());
   await page.getByRole('button', { name: `Delete ${title}` }).tap();
   expect((await page.request.get(`/s/${sound.slug}`)).status()).toBe(200);

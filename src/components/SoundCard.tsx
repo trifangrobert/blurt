@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/slug';
 import type { Sound } from '@/lib/types';
 import { AppIcon, type App } from './AppIcon';
-import { CloseIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon, ShareIcon } from './icons';
+import { CloseIcon, GearIcon, HeartIcon, LinkIcon, PauseIcon, PlayIcon, ShareIcon } from './icons';
 import { useLikes } from './Likes';
 import { Waveform } from './Waveform';
 
@@ -159,6 +159,7 @@ export function SoundCard({ sound, full = false, onAuthor, onTag }: { sound: Sou
       <div className="head">
         <h2>{full ? sound.title : <Link href={`/s/${sound.slug}`} prefetch={false}>{sound.title}</Link>}</h2>
         {!sound.author && numbers}
+        {likes.canEdit(sound.id) && <Link href={`/s/${sound.slug}/edit`} prefetch={false} className="settings" aria-label={`Edit ${sound.title}`}><GearIcon /></Link>}
         <button className="heart" aria-label={`Like ${sound.title}${likeCount ? `, ${many(likeCount, 'like')}` : ''}`} aria-pressed={liked} onClick={like}>{likeCount > 0 && <span>{likeCount}</span>}<HeartIcon on={liked} /></button>
       </div>
       {sound.author && <div className="meta">

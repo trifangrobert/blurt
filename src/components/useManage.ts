@@ -6,27 +6,14 @@ export const errorOf = async (res: Response | null) => ((await res?.json().catch
 export function useManage() {
   const router = useRouter();
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
-  async function remove(s: { id: string; title: string }, by = '') {
-    if (!confirm(`Delete "${s.title}"${by && ` by ${by}`}? Shared links to it will stop working.`)) return;
+  /** True when it was deleted. */
+  async function remove(s: { id: string; title: string }, by = ''): Promise<boolean> {
+    if (!confirm(`Delete "${s.title}"${by && ` by ${by}`}? Shared links to it will stop working.`)) return false;
     setBusy(true); setMessage('');
     const res = await fetch(`/api/admin/sounds/${s.id}`, { method: 'DELETE' }).catch(() => null);
     setMessage(res?.ok ? 'Deleted.' : await errorOf(res));
     setBusy(false); router.refresh();
-  }
-  /** True when the title was changed. */
-  async function rename(id: string, title: string): Promise<boolean> {
-    setBusy(true); setMessage('');
-    const res = await fetch('/api/admin/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, title }) }).catch(() => null);
-    setMessage(res?.ok ? 'Renamed.' : await errorOf(res));
-    setBusy(false); router.refresh();
     return res?.ok ?? false;
   }
-  async function tag(id: string, tags: string[]): Promise<boolean> {
-    setBusy(true); setMessage('');
-    const res = await fetch(`/api/admin/sounds/${id}/tags`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags }) }).catch(() => null);
-    setMessage(res?.ok ? 'Saved.' : await errorOf(res));
-    setBusy(false); router.refresh();
-    return res?.ok ?? false;
-  }
-  return { busy, message, remove, rename, tag };
+  return { busy, message, remove };
 }

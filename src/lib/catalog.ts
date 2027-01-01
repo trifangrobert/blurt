@@ -3,6 +3,7 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 import { q } from './db';
 import { adminAccounts } from './admins';
 import type { User } from './auth';
+import { canUpload } from './roles';
 import type { Sound, Tag } from './types';
 
 export const COLS = `id, slug, title, duration_ms AS "durationMs", m4a_url AS "m4aUrl", mp4_url AS "mp4Url", image_url AS "imageUrl"`;
@@ -34,3 +35,8 @@ export const listAll = () => q<Managed>(
 export const listOwn = (u: User) => u.role === 'admin'
   ? q<Managed>(`${MANAGED} WHERE uploader_id IS NULL OR uploader_id = ANY($1::text[]) ${NEWEST}`, [adminAccounts()])
   : q<Managed>(`${MANAGED} WHERE uploader_id = $1 ${NEWEST}`, [u.id]);
+/** The sounds someone may change. Only decides what is shown: saving checks it again. */
+export async function editable(u: User): Promise<'all' | string[]> {
+  if (u.role === 'admin') return 'all';
+  return canUpload(u.role) ? (await q<{ id: string }>('SELECT id FROM sounds WHERE uploader_id = $1', [u.id])).map((r) => r.id) : [];
+}

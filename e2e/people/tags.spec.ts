@@ -79,10 +79,13 @@ test('uploaders tag their own sounds, three at most', async ({ page, people }) =
   const names = ['One', 'Two', 'Three', 'Four'].map(short), ids = await tags(page, admin, ...names);
   await people.inBrowser(page, who);
   await page.goto('/profile');
-  const edit = page.getByRole('button', { name: `Edit ${sound.title}` }), tag = (i: number) => page.getByRole('button', { name: names[i], exact: true });
+  const edit = page.getByRole('link', { name: `Edit ${sound.title}` }), tag = (i: number) => page.getByRole('button', { name: names[i], exact: true });
   await edit.tap();
+  await expect(tag(3)).toBeHidden();
+  await page.locator('summary', { hasText: 'Tags' }).tap();
   for (const i of [2, 0, 1]) await tag(i).tap();
   await expect(tag(3)).toBeDisabled();
+  await expect(page.locator('.picked img')).toHaveCount(3);
   await page.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.goto('/');
@@ -103,6 +106,8 @@ test('uploaders tag their own sounds, three at most', async ({ page, people }) =
   // Not only by the owner, and a title stays as it was.
   await page.goto('/profile');
   await edit.tap();
+  await expect(tag(3)).toBeHidden();
+  await page.locator('summary', { hasText: 'Tags' }).tap();
   await tag(3).tap();
   await page.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('Saved.')).toBeVisible();
