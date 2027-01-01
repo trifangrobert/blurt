@@ -46,7 +46,7 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
       {(tags.length > 0 || sounds.length > 1) && <div className="sort">
         {tags.length > 0 && <button ref={opener} className="by-tag" aria-expanded={choosing} aria-label={only && `Tags, now only ${only.name}`} onClick={() => setChoosing(!choosing)}>{only ? <><img src={only.imageUrl} alt="" /><span>{only.name}</span></> : 'Tags'}<ChevronIcon /></button>}
         {only && <button className="any-tag" aria-label={`Show everything, not only ${only.name}`} onClick={() => choose(null)}><CloseIcon /></button>}
-        {sounds.length > 1 && <select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select>}
+        {sounds.length > 1 && <span className="order"><select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select><ChevronIcon /></span>}
       </div>}
       {choosing && tags.length > 0 && <div className="tag-picker by-tags" role="group" aria-label="Tags">{tags.map((t) => (
         <button key={t.id} className="chip" aria-pressed={only?.id === t.id} onClick={() => choose(only?.id === t.id ? null : t.id)}><img src={t.imageUrl} alt="" />{t.name}</button>
