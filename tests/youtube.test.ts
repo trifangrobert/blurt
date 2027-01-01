@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { findPart } from '../src/fetcher/sidx.ts';
 import { isVideoId, readPart, readWant } from '../src/fetcher/part.ts';
 import { sign, signedBy } from '../src/fetcher/sign.ts';
+import { parseInstagram } from '../src/lib/instagram.ts';
 import { parseTikTok } from '../src/lib/tiktok.ts';
 import { parseLink, parseTime, showTime } from '../src/lib/youtube.ts';
 
@@ -68,4 +69,13 @@ test('links to a TikTok', () => {
   assert.deepEqual(readWant({ tiktok: POST, video: ID }), { tiktok: POST });
   assert.deepEqual(readWant({ video: ID, start: 0, end: 30 }), { video: ID, start: 0, end: 30 });
   for (const tiktok of [null, 5, '', `${POST}\n`, 'vm/a/b', 'https://vm.tiktok.com/ZMabc12', '--exec']) assert.equal(readWant({ tiktok }), null);
+});
+
+test('links to a reel', () => {
+  const REEL = 'DhQ66vMRJGu';
+  for (const link of [`https://www.instagram.com/reel/${REEL}/?evlk=MWd4cWQ2aTJnc3BtZQ==`, `instagram.com/reels/${REEL}`, `https://m.instagram.com/p/${REEL}/`, `https://www.instagram.com/tv/${REEL}/`, `https://www.instagram.com/some.one/reel/${REEL}/`, `Look https://www.instagram.com/reel/${REEL}/ haha`]) assert.equal(parseInstagram(link), REEL, link);
+  for (const link of ['', REEL, 'https://www.instagram.com/', 'https://www.instagram.com/some.one/', 'https://www.instagram.com/reels/audio/1234567890/', `https://www.instagram.com/share/reel/${REEL}/`, 'https://www.instagram.com/stories/some.one/1234567890/',
+    `https://instagram.com.evil.com/reel/${REEL}/`, `https://evilinstagram.com/reel/${REEL}/`, `https://instagram.com@evil.com/reel/${REEL}/`, 'https://www.instagram.com/reel/--x/', `https://youtu.be/${ID}`]) assert.equal(parseInstagram(link), null, link);
+  assert.deepEqual(readWant({ instagram: REEL, video: ID }), { instagram: REEL });
+  for (const instagram of [null, 5, '', `${REEL}\n`, `p/${REEL}`, 'x'.repeat(39)]) assert.equal(readWant({ instagram }), null);
 });

@@ -13,7 +13,7 @@ const REFUSED: Record<'busy' | 'person' | 'everyone', [string, number]> = {
   everyone: ['Blurt has used up its sounds from links for today. Try again tomorrow, or upload a file.', 429],
 };
 
-/** A part of a YouTube video's sound, or a TikTok's whole sound. Nothing is added to Blurt yet. */
+/** A part of a YouTube video's sound, or the whole sound of a TikTok or a reel. Nothing is added to Blurt yet. */
 export async function POST(req: Request) {
   const user = await guard(req, 'uploader');
   if (user instanceof Response) return user;

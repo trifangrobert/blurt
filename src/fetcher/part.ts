@@ -15,8 +15,15 @@ export const MAX_TIKTOK_SECONDS = 300;
 /** A post's number, or the code of a short link with where it is from: 'vm/ZMabc'. Never a whole address. */
 export const isTikTok = (v: unknown): v is string => typeof v === 'string' && /^(\d{15,20}|(vm|vt|t)\/[A-Za-z0-9]{5,20})$/.test(v);
 
-export type Want = Part | { tiktok: string };
+/** As for TikToks: only known once it is here. */
+export const MAX_REEL_SECONDS = 300;
+/** The code in a reel's or post's address. Most have 11 characters, and only private posts far more. */
+export const isInstagram = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,14}$/.test(v);
+
+export type Want = Part | { tiktok: string } | { instagram: string };
 export function readWant(v: unknown): Want | null {
-  const { tiktok } = (v ?? {}) as Record<string, unknown>;
-  return tiktok === undefined ? readPart(v) : isTikTok(tiktok) ? { tiktok } : null;
+  const { tiktok, instagram } = (v ?? {}) as Record<string, unknown>;
+  if (tiktok !== undefined) return isTikTok(tiktok) ? { tiktok } : null;
+  if (instagram !== undefined) return isInstagram(instagram) ? { instagram } : null;
+  return readPart(v);
 }

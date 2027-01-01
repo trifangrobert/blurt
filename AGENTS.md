@@ -29,7 +29,7 @@ Node 24. [pixi](https://pixi.sh) provides it, so nothing is installed system-wid
 | `pixi run build` | production build |
 | `pixi run e2e-install` | the browser for the browser checks, once |
 | `pixi run e2e` | browser checks; one suite: `pixi run e2e --project=people` (`pads`, `people`, `sounds`) |
-| `pixi run fetcher` | the fetcher for YouTube and TikTok links, locally |
+| `pixi run fetcher` | the fetcher for YouTube, TikTok and Instagram links, locally |
 
 `pixi.toml` only lists `osx-arm64`. On another system, add its platform or use Node 24 and the npm
 scripts in `package.json`, as GitHub does.
@@ -50,8 +50,8 @@ Next.js (App Router) and React, on Vercel, with Neon Postgres and two Vercel Blo
 - `src/components`: the interface. `SoundCard.tsx` holds the share buttons.
 - `src/lib`: shared and server code. `limits.ts` has the limits, `db.ts` the database schema, `roles.ts`
   who may do what, `convert.ts` the ffmpeg work.
-- `src/fetcher`: a separate program that gets sounds from YouTube and TikTok links.
-- `e2e`: browser checks, with stand-ins for Google, YouTube and TikTok.
+- `src/fetcher`: a separate program that gets sounds from YouTube, TikTok and Instagram links.
+- `e2e`: browser checks, with stand-ins for Google, YouTube, TikTok and Instagram.
 
 ## Things that look wrong but are not
 
@@ -65,7 +65,8 @@ Sharing was tested on real phones. Test there again before changing it.
   says yes, so it gets `audio/x-m4a`.
 - **There is a button per app** because the Web Share API does not say which app was picked.
 - **Files load before the tap.** Safari can refuse to share after waiting on the network.
-- **Instagram is left out.** It only takes video, and Blurt is about sound.
+- **There is no button to share to Instagram.** It only takes video, and Blurt is about sound. Adding a
+  sound from a reel does work.
 
 Choices already made:
 

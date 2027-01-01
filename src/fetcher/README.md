@@ -1,7 +1,8 @@
 # Fetcher
 
-Gets the sound for YouTube and TikTok links. YouTube refuses most requests from data centers, so this runs on a
-computer at home and the site asks it. It only takes a YouTube video id and two times, or a TikTok post's number or short code, signed with a shared key.
+Gets the sound for YouTube, TikTok and Instagram links. YouTube refuses most requests from data centers, so this runs on a
+computer at home and the site asks it. It only takes a YouTube video id and two times, a TikTok post's number or short code, or a
+reel's code, signed with a shared key.
 
 On a Debian computer with Git, Podman and Tailscale, with these files at `~/Projects/blurt-fetcher`: `run.sh`,
 `update.sh` and the three `blurt-fetcher` ones for systemd. The rest comes from GitHub.

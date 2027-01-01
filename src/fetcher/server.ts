@@ -1,8 +1,9 @@
-// Gets sounds from YouTube and TikTok for the site. Runs on a computer at home, because YouTube
+// Gets sounds from YouTube, TikTok and Instagram for the site. Runs on a computer at home, because YouTube
 // refuses most requests from data centers. Needs node 24, yt-dlp and ffmpeg, and no packages.
 import { createServer, type IncomingMessage } from 'node:http';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { clip, NoClip } from './clip.ts';
+import { instagram } from './instagram.ts';
 import { readWant } from './part.ts';
 import { MIN_SECRET, signedBy } from './sign.ts';
 import { tiktok } from './tiktok.ts';
@@ -45,7 +46,7 @@ const server = createServer(async (req, res) => {
     busy = true;
     const began = Date.now();
     try {
-      const sound = 'tiktok' in want ? await tiktok(want.tiktok) : await clip(want.video, want.start, want.end);
+      const sound = 'tiktok' in want ? await tiktok(want.tiktok) : 'instagram' in want ? await instagram(want.instagram) : await clip(want.video, want.start, want.end);
       res.writeHead(200, { 'Content-Type': 'audio/mp4', 'Content-Length': sound.length }).end(sound);
       console.log(`sent ${Math.round(sound.length / 1024)} KB after ${((Date.now() - began) / 1000).toFixed(1)} s`);
     } finally { busy = false; }
