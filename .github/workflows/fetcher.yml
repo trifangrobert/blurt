@@ -1,0 +1,33 @@
+name: Fetcher
+
+# The fetcher runs on another computer, so merging does not update it. This only reminds: it cannot see what runs there.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths: ['src/fetcher/**', '!src/fetcher/README.md']
+
+permissions: {}
+
+jobs:
+  remind:
+    name: Remind to update the fetcher
+    # Pull requests from forks may not comment.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          {
+            echo '**This changes the fetcher.** Merging does not update it, so run this on the computer it runs on first:'
+            printf '\n```sh\n~/Projects/blurt-fetcher/update.sh %s\n```\n\n' "$BRANCH"
+            echo 'Run it again if you push more changes to `src/fetcher`. Without it, the change arrives on Monday.'
+          } > comment.md
+          # Changes its earlier comment instead of adding one for every push.
+          gh pr comment "$NUMBER" --body-file comment.md --edit-last --create-if-none
