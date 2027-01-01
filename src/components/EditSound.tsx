@@ -2,11 +2,10 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Crop } from '@/lib/crop';
-import { MAX_TAGS } from '@/lib/limits';
 import { MAX_TITLE } from '@/lib/title';
 import type { Sound, Tag } from '@/lib/types';
 import { CropEditor } from './CropEditor';
-import { BinIcon, CheckIcon, ChevronIcon, ScissorsIcon } from './icons';
+import { BinIcon, CheckIcon, ScissorsIcon } from './icons';
 import { TagPicker } from './TagPicker';
 import { durationOf } from './upload';
 import { errorOf, useManage } from './useManage';
@@ -50,8 +49,6 @@ export function EditSound({ sound, tags }: { sound: Sound; /** All there are to 
     setSaving(false); router.refresh();
   }
   async function del() { if (await remove(sound)) router.push('/'); }
-  // In the order they were chosen, as on the card.
-  const picked = chosen.flatMap((id) => tags.find((t) => t.id === id) ?? []);
   const changed = crop !== null || retitled || retagged;
   return (
     <>
@@ -63,10 +60,7 @@ export function EditSound({ sound, tags }: { sound: Sound; /** All there are to 
             : <p className="loading">{failed ? 'Could not load this sound, so it cannot be trimmed now.' : 'Loading the sound…'}</p>}
           {crop && <p className="warning"><ScissorsIcon />What you cut is gone for good. Links already sent play the trimmed sound.</p>}
         </section>
-        {tags.length > 0 && <details className="panel tags">
-          <summary><span>Tags<small>up to {MAX_TAGS}</small></span>{picked.length ? <span className="picked">{picked.map((t) => <img key={t.id} src={t.imageUrl} alt={t.name} title={t.name} />)}</span> : <span className="none">None</span>}<ChevronIcon /></summary>
-          <TagPicker tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setMessage(''); }} />
-        </details>}
+        <TagPicker className="panel" tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setMessage(''); }} />
         <button className="btn save" disabled={busy || !title.trim() || !changed}><CheckIcon />{saving ? 'Saving, this can take a few seconds' : 'Save changes'}</button>
         <p role="status">{message || problem}</p>
       </form>

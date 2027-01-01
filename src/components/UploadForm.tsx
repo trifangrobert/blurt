@@ -90,7 +90,7 @@ export function UploadForm({ author, tags, links }: { author: string | null; tag
         {links && <LinkClip key={`link-${take}`} clipped={isClip(recorded)} disabled={busy || recording} onStart={() => { startOver(); setGetting(true); }} onEnd={() => setGetting(false)} onFile={(f) => { setRecorded(f); check(f); }} onAgain={startOver} />}
         </div>
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} clipped={isClip(preview.file)} title={title} author={author} onCrop={onCrop} /></fieldset>}
-        <TagPicker tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setDirty(true); }} />
+        <TagPicker key={`tags-${take}`} tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setDirty(true); }} />
         <div className="actions">
           <button className="btn primary" disabled={busy || recording || getting || Boolean(problem)}>Add sound</button>
           <button type="button" className="btn" disabled={cancelling || (!dirty && !uploading)} onClick={cancel}>Cancel</button>
