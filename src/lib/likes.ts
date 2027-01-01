@@ -18,4 +18,4 @@ export const addLikes = (user: string, ids: string[]) => q(
 export const removeLike = (user: string, id: string) => q('DELETE FROM likes WHERE user_id = $1 AND sound_id = $2', [user, id]);
 export const removeAllLikes = (user: string) => q('DELETE FROM likes WHERE user_id = $1', [user]);
 
-export type LikeState = { signedIn: boolean; liked: string[]; counts: Record<string, number>; stats: Record<string, Stats>; direct: boolean };
+export type LikeState = { signedIn: boolean; liked: string[]; counts: Record<string, number>; stats: Record<string, Stats>; /** What this person may change. */ editable: 'all' | string[]; direct: boolean };

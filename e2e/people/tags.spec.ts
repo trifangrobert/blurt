@@ -79,7 +79,7 @@ test('uploaders tag their own sounds, three at most', async ({ page, people }) =
   const names = ['One', 'Two', 'Three', 'Four'].map(short), ids = await tags(page, admin, ...names);
   await people.inBrowser(page, who);
   await page.goto('/profile');
-  const edit = page.getByRole('button', { name: `Edit ${sound.title}` }), tag = (i: number) => page.getByRole('button', { name: names[i], exact: true });
+  const edit = page.getByRole('link', { name: `Edit ${sound.title}` }), tag = (i: number) => page.getByRole('button', { name: names[i], exact: true });
   await edit.tap();
   for (const i of [2, 0, 1]) await tag(i).tap();
   await expect(tag(3)).toBeDisabled();

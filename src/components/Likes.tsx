@@ -7,7 +7,7 @@ import { count as send } from './count';
 
 // Hearts saved on this device before likes needed an account.
 const OLD = 'blurt.favorites', WANTED = 'blurt.wanted', WANTED_FOR = 15 * 60_000;
-type Api = { signedIn: boolean; liked: (id: string) => boolean; count: (id: string) => number; stats: (id: string) => Stats; heard: (id: string, kind: Kind) => void; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
+type Api = { signedIn: boolean; /** May change this sound. */ canEdit: (id: string) => boolean; liked: (id: string) => boolean; count: (id: string) => number; stats: (id: string) => Stats; heard: (id: string, kind: Kind) => void; toggle: (id: string) => Promise<boolean>; ask: (id?: string) => void };
 const Context = createContext<Api | null>(null);
 export const useLikes = () => useContext(Context)!;
 
@@ -65,7 +65,7 @@ export function Likes({ state, children }: { state: LikeState; children: ReactNo
   function go() { if (wanted.current) try { localStorage.setItem(WANTED, JSON.stringify({ id: wanted.current, at: Date.now() })); } catch {} }
   const next = encodeURIComponent(path);
   return (
-    <Context value={{ signedIn: state.signedIn, liked, count, stats, heard, toggle, ask }}>
+    <Context value={{ signedIn: state.signedIn, canEdit: (id) => state.editable === 'all' || state.editable.includes(id), liked, count, stats, heard, toggle, ask }}>
       {children}
       <dialog ref={dialog} className="ask" aria-labelledby="ask-title" onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div>

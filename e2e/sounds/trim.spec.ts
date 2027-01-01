@@ -61,39 +61,84 @@ test('only your own, and only a part that makes sense', async ({ people }) => {
   expect((await trim(who, cropped.id, 1, 2)).status()).toBe(204);
   expect(Math.abs(pitch(samples(await body(who, cropped.m4aUrl)), 0.2) - 1100)).toBeLessThan(60);
 });
-test('trim from the profile', async ({ page, people }) => {
-  const who = await people.uploader(), sound = await added(who, unique('From profile'), rising());
+test('the settings of a sound: only for who may change it', async ({ page, people }) => {
+  const who = await people.uploader(), mine = await added(who, unique('My own')), theirs = await added(await people.uploader(), unique('Not mine'));
+  const gear = (s: Sound) => page.getByRole('link', { name: `Edit ${s.title}` }), edit = (s: Sound) => `/s/${s.slug}/edit`;
+  const sees = async (own: boolean, other: boolean) => {
+    for (const path of ['/', null]) for (const [s, yes] of [[mine, own], [theirs, other]] as const) {
+      await page.goto(path ?? `/s/${s.slug}`);
+      await expect(page.getByRole('heading', { name: s.title })).toBeVisible();
+      await expect(gear(s)).toHaveCount(yes ? 1 : 0);
+    }
+  };
+  const status = async (c: APIRequestContext, s: Sound) => (await c.get(edit(s), { maxRedirects: 0 })).status();
+  await sees(false, false);
+  const guest = await (await people.guest()).get(edit(mine), { maxRedirects: 0 });
+  expect(guest.headers().location).toBe(`/signin?next=${encodeURIComponent(edit(mine))}`);
+  await people.inBrowser(page, await people.signedIn());
+  await sees(false, false);
   await people.inBrowser(page, who);
-  await page.goto('/profile');
-  const edit = page.getByRole('button', { name: `Edit ${sound.title}` }), start = page.getByRole('button', { name: 'Trim the sound' }), save = page.getByRole('button', { name: 'Save' });
-  await edit.tap();
-  await start.tap();
+  await sees(true, false);
+  expect([await status(who, mine), await status(who, theirs), await status(await people.signedIn(), mine)]).toEqual([200, 404, 404]);
+  const admin = await people.admin();
+  await people.inBrowser(page, admin);
+  await sees(true, true);
+  expect((await admin.get('/s/nothing/edit')).status()).toBe(404);
+});
+test('trim and then delete, from the main page', async ({ page, people }) => {
+  const who = await people.uploader(), sound = await added(who, unique('From main'), rising());
+  const save = page.getByRole('button', { name: 'Save' }), gone = page.getByText('What you cut is gone for good.');
+  await people.inBrowser(page, who);
+  await page.goto('/');
+  await page.getByRole('link', { name: `Edit ${sound.title}` }).tap();
   await expect(page.getByText('Choose the part to keep')).toBeVisible();
-  // Nothing chosen: nothing is changed.
-  await save.tap();
-  await expect(edit).toBeVisible();
-  expect(await page_(who, sound)).toContain(sound.m4aUrl);
-
-  await edit.tap();
-  await start.tap();
+  await expect(save).toBeDisabled();
   await page.getByRole('slider', { name: 'End' }).fill('3');
   await page.getByRole('slider', { name: 'Start' }).fill('1');
-  await expect(page.getByText('What you cut is gone for good.')).toBeVisible();
+  await expect(gone).toBeVisible();
+  // Everything is kept again, so there is nothing to save.
+  await page.getByRole('button', { name: 'Reset' }).tap();
+  await expect(gone).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await page.getByRole('slider', { name: 'End' }).fill('3');
+  await page.getByRole('slider', { name: 'Start' }).fill('1');
   await page.getByRole('button', { name: 'Play preview' }).tap();
   await expect(page.getByRole('button', { name: 'Pause preview' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play preview' })).toBeVisible();
+  // A new title at the same time.
+  const title = unique('Both');
+  await page.getByLabel('Title').fill(title);
   await save.tap();
-  await expect(page.getByText('Trimmed.')).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('link', { name: sound.title }).tap();
+  await expect(page.getByText('Saved.')).toBeVisible({ timeout: 20_000 });
+  // The editor now has what is left.
+  await expect(page.getByText(/^Keeps 0:00\.0 – 0:02\.[01]$/)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByRole('link', { name: 'Open' }).tap();
+  await expect(page).toHaveURL(`/s/${sound.slug}`);
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await expect(page.locator('.time')).toHaveText('0:02');
 
-  // Cancelling forgets the part.
-  await page.goto('/profile');
-  await edit.tap();
-  await start.tap();
-  await page.getByRole('slider', { name: 'Start' }).fill('1');
-  await page.getByRole('button', { name: 'Cancel' }).tap();
-  await edit.tap();
-  await expect(start).toBeVisible();
-  await expect(page.getByText('What you cut is gone for good.')).toHaveCount(0);
+  await page.getByRole('link', { name: `Edit ${title}` }).tap();
+  const del = page.getByRole('button', { name: 'Delete this sound' });
+  page.once('dialog', (d) => d.dismiss());
+  await del.tap();
+  expect((await who.get(`/s/${sound.slug}`)).status()).toBe(200);
+  page.once('dialog', (d) => d.accept());
+  await del.tap();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByText(title)).toHaveCount(0);
+  expect((await who.get(`/s/${sound.slug}`)).status()).toBe(404);
+});
+test('the page fits phones and computers', async ({ page, people }) => {
+  const who = await people.uploader(), sound = await added(who, unique('Fits'), rising());
+  await people.inBrowser(page, who);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/s/${sound.slug}/edit`);
+    await expect(page.getByText('Choose the part to keep')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const [save, wave] = [await page.getByRole('button', { name: 'Save' }).boundingBox(), await page.locator('.crop-wave').boundingBox()];
+    expect(save!.height).toBeLessThan(60);
+    expect(save!.y).toBeGreaterThan(wave!.y + wave!.height);
+  }
 });
