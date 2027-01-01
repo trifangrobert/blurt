@@ -1,5 +1,5 @@
 [Unit]
-Description=Newest yt-dlp for Blurt, every Monday night
+Description=Newest code and yt-dlp for Blurt's fetcher, every Monday night
 
 [Timer]
 OnCalendar=Mon 04:00

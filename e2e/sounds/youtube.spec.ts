@@ -1,3 +1,7 @@
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, test, unique } from '../people.ts';
 import { SECRET } from '../site.ts';
@@ -186,6 +190,21 @@ test('the fetcher only listens to the site', async () => {
   expect(await knock(good)).toBe(422);
   // The same one again.
   expect(await knock(good)).toBe(401);
+});
+
+test('a new version is tried before it takes over', async () => {
+  const check = (ytdlp: string) => new Promise<{ code: number | null; out: string }>((resolve) => {
+    const p = spawn(process.execPath, ['src/fetcher/check.ts'], { env: { PATH: process.env.PATH, FETCHER_PORT: '3096', YT_DLP: ytdlp, FFMPEG: createRequire(import.meta.url)('ffmpeg-static'), NODE_OPTIONS: `--import ${pathToFileURL(path.resolve('e2e/google.mjs'))}` } as unknown as NodeJS.ProcessEnv });
+    let out = '';
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('close', (code) => resolve({ code, out }));
+  });
+  const good = await check(path.resolve('e2e/yt-dlp.mjs'));
+  expect(good.out).toContain('It works');
+  expect(good.code).toBe(0);
+  const bad = await check('false');
+  expect(bad.out).toContain('It could not get a sound from YouTube: 500');
+  expect(bad.code).toBe(1);
 });
 
 // Last: it uses up the day.

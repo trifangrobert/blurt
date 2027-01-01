@@ -79,9 +79,16 @@ Choices already made:
 ## The fetcher
 
 YouTube refuses most requests from data centers, so `src/fetcher` runs on a computer at home and the
-site sends it signed requests. That computer has its own copy: merging does not update it. After changing
-`src/fetcher`, its files must be copied there and the container rebuilt, before the site that needs them goes live; ask first. If links stop
-working, try its yt-dlp update before anything else. Commands are in
+site sends it signed requests. Merging does not update it right away: every Monday it gets `main` and the
+newest yt-dlp by itself. To update it sooner, run `~/Projects/blurt-fetcher/update.sh my-branch` on that
+computer; ask first. A comment on the pull request reminds of that.
+
+- When the site needs something new from it, update it from the branch before merging.
+- It must keep understanding the live site, so add to what it accepts instead of changing it. To remove
+  something, first merge a site that no longer uses it.
+- `run.sh`, `update.sh` and the systemd files run outside the container, so they are only copied by hand.
+
+If links stop working, try an update before anything else. Commands are in
 [its README](src/fetcher/README.md).
 
 <!-- BEGIN:nextjs-agent-rules -->

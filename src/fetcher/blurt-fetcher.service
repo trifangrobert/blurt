@@ -1,5 +1,5 @@
 [Unit]
-Description=Gets sounds from YouTube links for Blurt
+Description=Gets sounds from YouTube and TikTok links for Blurt
 
 [Service]
 ExecStart=%h/Projects/blurt-fetcher/run.sh

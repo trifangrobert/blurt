@@ -1,5 +1,5 @@
 [Unit]
-Description=Newest yt-dlp for Blurt
+Description=Newest code and yt-dlp for Blurt's fetcher
 
 [Service]
 Type=oneshot
