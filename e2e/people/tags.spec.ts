@@ -123,22 +123,36 @@ test('only real stickers and names are taken', async ({ people }) => {
   expect((await create(admin, short('Big'), Buffer.concat([picture(40, 40), Buffer.alloc(500 * 1024)]))).status()).toBe(413);
 });
 
-test('tap a sticker, use the row, or search the name', async ({ page, people }) => {
+test('tap a sticker, choose from the list, or search the name', async ({ page, people }) => {
   const admin = await people.admin(), name = short('Game'), other = short('Other'), [id, second] = await tags(page, admin, name, other);
   const one = await added(admin, unique('One')), two = await added(admin, unique('Two')), plain = await added(admin, unique('Plain'));
   expect(await tagged(admin, one, [id])).toBe(204);
   expect(await tagged(admin, two, [second, id])).toBe(204);
   await page.goto('/');
-  const titles = page.locator('.card h2'), row = page.getByRole('group', { name: 'Tags', exact: true }), button = row.getByRole('button', { name });
+  const titles = page.locator('.card h2'), list = page.getByRole('group', { name: 'Tags', exact: true }), button = (n: string) => list.getByRole('button', { name: n });
+  const open = page.getByRole('button', { name: /^Tags/ });
+  // Closed at first: the sounds come first.
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toHaveCount(0);
   await stickers(page, two).last().tap();
   await expect(titles).toHaveText([two.title, one.title]);
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(button).toBeInViewport();
-  await button.tap();
+  await expect(open).toHaveText(name);
+  await expect(open).toBeInViewport();
+  await page.getByRole('button', { name: 'Show everything' }).tap();
   await expect(card(page, plain)).toBeVisible();
-  await row.getByRole('button', { name: other }).tap();
+  await open.tap();
+  await button(other).tap();
   await expect(titles).toHaveText([two.title]);
-  await row.getByRole('button', { name: other }).tap();
+  await expect(list).toHaveCount(0);
+  // From one tag to another, and off by tapping it again.
+  await open.tap();
+  await expect(button(other)).toHaveAttribute('aria-pressed', 'true');
+  await button(name).tap();
+  await expect(titles).toHaveText([two.title, one.title]);
+  await open.tap();
+  await button(name).tap();
+  await expect(card(page, plain)).toBeVisible();
+  await expect(open).toHaveText('Tags');
   await page.getByRole('searchbox', { name: 'Search sounds' }).fill(name.toUpperCase());
   await expect(titles).toHaveText([two.title, one.title]);
   // On its own page the sticker only says what it is.

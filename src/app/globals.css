@@ -141,7 +141,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .add { display: flex; gap: 8px; margin-top: 18px; } .add svg { width: 18px; height: 18px; }
 .account { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .account .btn { white-space: nowrap; } .who { min-width: 0; overflow-wrap: anywhere; }
 .sort { display: flex; justify-content: flex-end; align-items: center; margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
-.sort select { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.order { flex: none; position: relative; margin-left: 14px; } .order svg { position: absolute; top: 12px; right: 0; width: 16px; height: 16px; color: var(--text); pointer-events: none; }
+.sort select { min-height: 40px; padding: 0 22px 0 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .btn.icon { flex: none; width: 46px; padding: 0; } .btn.icon svg { width: 20px; height: 20px; }
 .rename { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; } .rename input { min-width: 0; min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 16px; } .rename .hint { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 420px) { .rename { grid-template-columns: 1fr 1fr; } .rename input { grid-column: 1 / -1; } .managed .row { gap: 8px; } }
@@ -196,9 +197,10 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .card:has(> .stickers) { position: relative; } .list:has(.stickers) { row-gap: 26px; margin-top: 22px; } .sort + .list:has(.stickers) { margin-top: 16px; }
 .stickers { position: absolute; z-index: 1; top: -18px; right: 58px; display: flex; gap: 3px; } .stickers button { position: relative; padding: 0; border: 0; background: none; } .stickers button::after { content: ''; position: absolute; inset: -8px -1px 0; }
 .stickers > :nth-child(odd) { rotate: -6deg; } .stickers > :nth-child(even) { rotate: 5deg; }
-.tag-row { display: flex; gap: 4px; margin: -4px -16px 4px; padding: 4px 12px 8px; overflow-x: auto; scrollbar-width: none; } .tag-row::-webkit-scrollbar { display: none; }
-.tag-row button { flex: none; display: grid; justify-items: center; align-content: start; gap: 4px; width: 82px; padding: 7px 2px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; } .tag-row .sticker { height: 48px; }
-.tag-row button[aria-pressed=true] { background: var(--sunken); color: var(--text); } .tag-row button:focus-visible { outline-offset: -2px; }
+/* On the line of the Sort menu, so the sounds come first. */
+.by-tag, .any-tag { display: flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; } .by-tag { gap: 6px; min-width: 0; } .by-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .by-tag img { flex: none; height: 24px; max-width: 42px; object-fit: contain; }
+.by-tag svg { flex: none; width: 16px; height: 16px; transition: transform .2s; } .by-tag[aria-expanded=true] svg { transform: rotate(180deg); } .any-tag { flex: none; justify-content: center; width: 40px; color: var(--muted); } .any-tag svg { width: 18px; height: 18px; }
+.by-tags { justify-content: flex-end; margin: 4px 0 16px; } .any-tag + .order { margin-left: 4px; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-picker .chip { padding: 0 14px 0 8px; border-color: var(--line); } .tag-picker .chip img { height: 28px; max-width: 48px; object-fit: contain; } .tag-picker .chip[aria-pressed=true] { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 18%, var(--surface)); } .tag-picker .chip:disabled { opacity: .45; }
 .row > .sticker { width: 52px; } .tagged { display: flex; gap: 4px; margin-top: 4px; } .tagged .sticker { height: 24px; } .picker .hint { margin: 8px 0 0; }

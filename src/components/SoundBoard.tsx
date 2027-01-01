@@ -1,14 +1,15 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { popularity } from '@/lib/popular';
 import { matches } from '@/lib/slug';
 import type { Sound, Tag } from '@/lib/types';
-import { CloseIcon, SearchIcon } from './icons';
+import { ChevronIcon, CloseIcon, SearchIcon } from './icons';
 import { useLikes } from './Likes';
 import { SoundCard } from './SoundCard';
 
 export function SoundBoard({ sounds }: { sounds: Sound[] }) {
   const [query, setQuery] = useState(''), [onlyLiked, setOnly] = useState(false), [author, setAuthor] = useState<string | null>(null), [tag, setTag] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false), opener = useRef<HTMLButtonElement>(null);
   const likes = useLikes();
   useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   // The order is fixed when chosen: cards must not jump while someone plays or likes them.
@@ -29,7 +30,9 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
   const shown = sorted.filter((s) => (!onlyLiked || likes.liked(s.id)) && (!author || s.author === author) && (!only || s.tags.some((t) => t.id === only.id)) && matches(`${s.title} ${s.author ?? ''} ${s.tags.map((t) => t.name).join(' ')}`, needle));
   // The tapped card can be far down the list.
   const showAuthor = (name: string) => { setAuthor(name); window.scrollTo({ top: 0 }); };
-  const showTag = (id: string) => { setTag(id); window.scrollTo({ top: 0 }); document.getElementById(`tag-${id}`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const showTag = (id: string) => { setTag(id); window.scrollTo({ top: 0 }); };
+  // The tapped button goes away, so the keyboard continues from the one that stays.
+  const choose = (id: string | null) => { setTag(id); setChoosing(false); opener.current?.focus({ preventScroll: true }); };
   return (
     <>
       <div className="tools">
@@ -40,10 +43,14 @@ export function SoundBoard({ sounds }: { sounds: Sound[] }) {
         </div>
         {author && <div className="filters"><button className="chip" aria-label={`Show everyone, not only ${author}`} onClick={() => setAuthor(null)}>{author}<CloseIcon /></button></div>}
       </div>
-      {tags.length > 0 && <div className="tag-row" role="group" aria-label="Tags">{tags.map((t) => (
-        <button key={t.id} id={`tag-${t.id}`} aria-pressed={only?.id === t.id} onClick={() => setTag(only?.id === t.id ? null : t.id)}><img className="sticker" src={t.imageUrl} alt="" />{t.name}</button>
+      {(tags.length > 0 || sounds.length > 1) && <div className="sort">
+        {tags.length > 0 && <button ref={opener} className="by-tag" aria-expanded={choosing} aria-label={only && `Tags, now only ${only.name}`} onClick={() => setChoosing(!choosing)}>{only ? <><img src={only.imageUrl} alt="" /><span>{only.name}</span></> : 'Tags'}<ChevronIcon /></button>}
+        {only && <button className="any-tag" aria-label={`Show everything, not only ${only.name}`} onClick={() => choose(null)}><CloseIcon /></button>}
+        {sounds.length > 1 && <span className="order"><select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select><ChevronIcon /></span>}
+      </div>}
+      {choosing && tags.length > 0 && <div className="tag-picker by-tags" role="group" aria-label="Tags">{tags.map((t) => (
+        <button key={t.id} className="chip" aria-pressed={only?.id === t.id} onClick={() => choose(only?.id === t.id ? null : t.id)}><img src={t.imageUrl} alt="" />{t.name}</button>
       ))}</div>}
-      {sounds.length > 1 && <div className="sort"><select aria-label="Sort" value={order ? 'popular' : 'newest'} onChange={(e) => sortBy(e.target.value)}><option value="newest">Newest</option><option value="popular">Popular</option></select></div>}
       <ul className="list">{shown.map((s) => <SoundCard key={s.id} sound={s} onAuthor={showAuthor} onTag={showTag} />)}</ul>
       {!shown.length && <p className="empty">{!sounds.length ? 'No sounds yet.' : onlyLiked && !needle && !author && !only ? 'Tap the heart on a sound to keep it here.' : 'No sounds match.'}</p>}
     </>
