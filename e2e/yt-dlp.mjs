@@ -9,7 +9,7 @@ if (url.hostname.endsWith('tiktok.com')) { tiktok(url.pathname.split('/').filter
 function tiktok(post) {
   const fail = (text) => { console.error(`ERROR: ${text}`); process.exit(1); };
   if (Object.keys(process.env).some((k) => /SECRET|TOKEN|DATABASE|GOOGLE/.test(k))) fail('was given secrets');
-  if (post === 'ZMnowhere') fail('No suitable extractor found for URL https://www.tiktok.com/?_r=1');
+  if (url.pathname !== `/@_/video/${post}`) fail(`No suitable extractor found for URL ${url}`);
   if (post.endsWith('01')) fail(`[TikTok] ${post}: Your IP address is blocked from accessing this post`);
   if (post.endsWith('02')) { console.log(900); return; }
   if (post.endsWith('04')) fail(`[TikTok] ${post}: Unexpected response from webpage request`);

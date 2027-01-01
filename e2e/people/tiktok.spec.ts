@@ -13,7 +13,7 @@ function pitch(data: number[], at: number) {
 const POST = '7725882316635098300', post = (who: APIRequestContext, tiktok: unknown) => who.post('/api/admin/clips', { data: { tiktok } });
 test('a TikTok is taken whole, from a full or a short link', async ({ people }) => {
   const who = await people.admin();
-  for (const t of [POST, 'vm/ZMabc123', 't/ZTabc123']) {
+  for (const t of [POST, 'vm/ZMabc123', 't/ZTabc123', 'vm/ZMphotos', 'vm/ZMtwice']) {
     const res = await post(who, t), data = samples(await res.body());
     expect(res.headers()['content-type']).toBe('audio/mp4');
     expect(Math.abs(data.length / RATE - 4)).toBeLessThan(0.2);
@@ -28,7 +28,8 @@ test('almost 5 minutes still fit, and it says why others do not', async ({ peopl
     const res = await post(who, POST.replace(/00$/, end));
     expect([res.status(), (await res.json()).error], end).toEqual([status, error]);
   }
-  expect((await (await post(who, 'vm/ZMnowhere')).json()).error).toBe('That link does not lead to a TikTok video.');
+  for (const code of ['ZMnowhere', 'ZMaway', 'ZMlive']) expect((await (await post(who, `vm/${code}`)).json()).error, code).toBe('That link does not lead to a TikTok video.');
+  expect((await (await post(who, 'vm/ZMrefused')).json()).error).toBe('TikTok is not allowing this right now. Try again later, or upload a file.');
   for (const bad of ['--exec=ls', 'https://vm.tiktok.com/ZMabc123', 'vm/../x', 'xx/ZMabc123', '', null, 5]) expect((await post(who, bad)).status(), String(bad)).toBe(400);
 });
 test('paste a TikTok link, get its sound and add it', async ({ page, people }) => {
