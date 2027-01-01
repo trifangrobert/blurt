@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (now === null) return fail('Not found', 404);
   if (now === title) return new Response(null, { status: 204 });
   // It remakes the card and video, so it counts like an upload.
-  if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add or rename ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
+  if (user.role !== 'admin' && !(await takeUploadSlot(user.id))) return fail(`You can add, rename or trim ${DAILY_UPLOADS} sounds a day. Try again tomorrow.`, 429);
   try {
     if (!(await renameSound(id as string, owner, title))) return fail('This sound was changed meanwhile. Try again.', 409);
   } catch (e) {

@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { Crop } from '@/lib/crop';
 
 export const errorOf = async (res: Response | null) => ((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Network error, try again.';
 
@@ -21,6 +22,13 @@ export function useManage() {
     setBusy(false); router.refresh();
     return res?.ok ?? false;
   }
+  async function trim(id: string, { start, end }: Crop): Promise<boolean> {
+    setBusy(true); setMessage('');
+    const res = await fetch('/api/admin/trim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, start, end }) }).catch(() => null);
+    setMessage(res?.ok ? 'Trimmed.' : await errorOf(res));
+    setBusy(false); router.refresh();
+    return res?.ok ?? false;
+  }
   async function tag(id: string, tags: string[]): Promise<boolean> {
     setBusy(true); setMessage('');
     const res = await fetch(`/api/admin/sounds/${id}/tags`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags }) }).catch(() => null);
@@ -28,5 +36,5 @@ export function useManage() {
     setBusy(false); router.refresh();
     return res?.ok ?? false;
   }
-  return { busy, message, remove, rename, tag };
+  return { busy, message, remove, rename, tag, trim };
 }
