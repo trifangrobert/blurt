@@ -21,7 +21,7 @@ async function player(page: Page, { error = false, length = 600 } = {}) {
     window.onYouTubeIframeAPIReady();` }));
 }
 const move = (page: Page, at: number) => page.evaluate((to) => { (window as unknown as { at: number }).at = to; }, at);
-const link = (page: Page) => page.getByLabel('Or paste a YouTube link'), typed = (page: Page) => page.getByLabel('Type the time where');
+const link = (page: Page) => page.getByLabel('Paste a YouTube or TikTok link'), typed = (page: Page) => page.getByLabel('Type the time where');
 const clip = (page: Page) => page.getByRole('button', { name: /^Clip the/ });
 async function open(page: Page, who: Promise<APIRequestContext>, people: { inBrowser: (p: Page, w: APIRequestContext) => Promise<void> }) {
   await people.inBrowser(page, await who);
@@ -48,7 +48,7 @@ test('at the start, near the end and past it', async ({ people }) => {
 test('says why it did not work', async ({ people }) => {
   const who = await people.admin(), BLOCKED = 'YouTube is not allowing this right now. Try again later, or upload a file.';
   for (const [id, status, error] of [['blocked----', 422, BLOCKED], ['forbidden--', 422, BLOCKED], ['private----', 422, 'That video is private or not available.'], ['adults-----', 422, 'YouTube only shows that video to signed-in adults.'],
-    ['live-------', 422, 'Live videos do not work. Choose one that has ended.'], ['broken-----', 502, 'Could not get the sound from that video. Try another one, or upload a file.'], ['sentaway---', 502, 'Could not get the sound from that video. Try another one, or upload a file.'], ['elsewhere--', 502, 'Could not get the sound from that video. Try another one, or upload a file.']] as const) {
+    ['live-------', 422, 'Live videos do not work. Choose one that has ended.'], ['broken-----', 502, 'Could not get the sound from that link. Try another one, or upload a file.'], ['sentaway---', 502, 'Could not get the sound from that link. Try another one, or upload a file.'], ['elsewhere--', 502, 'Could not get the sound from that link. Try another one, or upload a file.']] as const) {
     const res = await ask(who, id);
     expect([res.status(), (await res.json()).error], id).toEqual([status, error]);
   }
@@ -149,7 +149,7 @@ test('type the time when the video does not play here', async ({ page, people })
   await page.locator('[type=file]').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: toneFile({ seconds: 2, from: 440 }) });
   await expect(page.getByText('Choose the part to keep')).toBeVisible();
   await link(page).fill('https://vimeo.com/1');
-  await expect(page.getByText('That is not a link to a YouTube video.')).toBeVisible();
+  await expect(page.getByText('That is not a link to a YouTube video or a TikTok.')).toBeVisible();
 });
 test('a problem is shown, and Cancel stops waiting', async ({ page, people }) => {
   await player(page);
@@ -198,5 +198,5 @@ test('10 a day each, and 30 together', async ({ people }) => {
   for (let i = 0; i < 31 && last !== 429; i++) last = (await ask(admin, 'private----')).status();
   expect(last).toBe(429);
   const res = await ask(await people.uploader(), GOOD);
-  expect((await res.json()).error).toBe('Blurt has used up its YouTube sounds for today. Try again tomorrow, or upload a file.');
+  expect((await res.json()).error).toBe('Blurt has used up its sounds from links for today. Try again tomorrow, or upload a file.');
 });

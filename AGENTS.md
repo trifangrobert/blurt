@@ -29,7 +29,7 @@ Node 24. [pixi](https://pixi.sh) provides it, so nothing is installed system-wid
 | `pixi run build` | production build |
 | `pixi run e2e-install` | the browser for the browser checks, once |
 | `pixi run e2e` | browser checks; one suite: `pixi run e2e --project=people` (`pads`, `people`, `sounds`) |
-| `pixi run fetcher` | the YouTube fetcher, locally |
+| `pixi run fetcher` | the fetcher for YouTube and TikTok links, locally |
 
 `pixi.toml` only lists `osx-arm64`. On another system, add its platform or use Node 24 and the npm
 scripts in `package.json`, as GitHub does.
@@ -50,8 +50,8 @@ Next.js (App Router) and React, on Vercel, with Neon Postgres and two Vercel Blo
 - `src/components`: the interface. `SoundCard.tsx` holds the share buttons.
 - `src/lib`: shared and server code. `limits.ts` has the limits, `db.ts` the database schema, `roles.ts`
   who may do what, `convert.ts` the ffmpeg work.
-- `src/fetcher`: a separate program that gets sounds from YouTube links.
-- `e2e`: browser checks, with stand-ins for Google and YouTube.
+- `src/fetcher`: a separate program that gets sounds from YouTube and TikTok links.
+- `e2e`: browser checks, with stand-ins for Google, YouTube and TikTok.
 
 ## Things that look wrong but are not
 
@@ -76,10 +76,20 @@ Choices already made:
 - Sign-in is Google only. The admin comes from `ADMIN_GOOGLE_ID`, never from the database.
   `ADMIN_GITHUB_ID` only recognizes older uploads.
 
-## The YouTube fetcher
+## The fetcher
 
 YouTube refuses most requests from data centers, so `src/fetcher` runs on a computer at home and the
 site sends it signed requests. That computer has its own copy: merging does not update it. After changing
-`src/fetcher`, its files must be copied there and the container rebuilt; ask first. If links stop
+`src/fetcher`, its files must be copied there and the container rebuilt, before the site that needs them goes live; ask first. If links stop
 working, try its yt-dlp update before anything else. Commands are in
 [its README](src/fetcher/README.md).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

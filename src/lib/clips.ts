@@ -1,18 +1,18 @@
-import type { Part } from '@/fetcher/part';
+import type { Want } from '@/fetcher/part';
 import { MIN_SECRET, sign } from '@/fetcher/sign';
 import { MAX_BYTES } from './limits';
 
-// The program in src/fetcher, on a computer YouTube answers.
+// The program in src/fetcher, on a computer that YouTube answers.
 const settings = () => ({ url: process.env.FETCHER_URL ?? '', secret: process.env.FETCHER_SECRET ?? '' });
 export const canClip = () => { const { url, secret } = settings(); return Boolean(url) && secret.length >= MIN_SECRET; };
 export type Clip = { sound: ArrayBuffer } | { error: string; status: number };
 
-const AWAY: Clip = { error: 'YouTube links are not available right now. You can upload a file.', status: 503 };
-const FAILED: Clip = { error: 'Could not get the sound from that video. Try another one, or upload a file.', status: 502 };
+const AWAY: Clip = { error: 'Links are not available right now. You can upload a file.', status: 503 };
+const FAILED: Clip = { error: 'Could not get the sound from that link. Try another one, or upload a file.', status: 502 };
 
-export async function getClip(part: Part): Promise<Clip> {
+export async function getClip(want: Want): Promise<Clip> {
   if (!canClip()) return AWAY;
-  const { url, secret } = settings(), body = JSON.stringify(part);
+  const { url, secret } = settings(), body = JSON.stringify(want);
   try {
     const res = await fetch(new URL('/clip', url), { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...sign(secret, body) }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(90_000) });
     if (res.ok && res.headers.get('content-type') === 'audio/mp4') {

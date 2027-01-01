@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findPart } from '../src/fetcher/sidx.ts';
-import { isVideoId, readPart } from '../src/fetcher/part.ts';
+import { isVideoId, readPart, readWant } from '../src/fetcher/part.ts';
 import { sign, signedBy } from '../src/fetcher/sign.ts';
+import { parseTikTok } from '../src/lib/tiktok.ts';
 import { parseLink, parseTime, showTime } from '../src/lib/youtube.ts';
 
 const ID = 'aqz-KE-bpKQ';
@@ -56,4 +57,15 @@ test('only fresh requests with the right signature', () => {
   assert.equal(ok('body', secret, h['X-Time'], 'f'.repeat(63)), false);
   assert.equal(ok('body', secret, h['X-Time'], h['X-Signature'], now + 61_000), false);
   assert.equal(signedBy('', 'body', ...Object.values(sign('', 'body', now)) as [string, string], now), false);
+});
+
+test('links to a TikTok', () => {
+  const POST = '7725882316635098398';
+  for (const link of [`https://www.tiktok.com/@nba/video/${POST}`, `https://www.tiktok.com/@some.one_1/video/${POST}?is_from_webapp=1`, `tiktok.com/@a/photo/${POST}`, `https://m.tiktok.com/v/${POST}.html`, `Look https://www.tiktok.com/@nba/video/${POST} haha`]) assert.equal(parseTikTok(link), POST, link);
+  for (const [link, post] of [['https://vm.tiktok.com/ZMe3kThtA/', 'vm/ZMe3kThtA'], ['vt.tiktok.com/ZSabc12', 'vt/ZSabc12'], ['https://www.tiktok.com/t/ZTabc12/', 't/ZTabc12']]) assert.equal(parseTikTok(link), post);
+  for (const link of ['', POST, 'https://www.tiktok.com/', 'https://www.tiktok.com/@nba', 'https://www.tiktok.com/@nba/live', 'https://www.tiktok.com/music/x-7725882316635098398', `https://tiktok.com.evil.com/@a/video/${POST}`, `https://eviltiktok.com/@a/video/${POST}`,
+    `https://tiktok.com@evil.com/@a/video/${POST}`, `https://evil.com/vm.tiktok.com/ZMabc12`, 'https://vm.tiktok.com/--exec', 'https://vm.tiktok.com/', `https://youtu.be/${ID}`]) assert.equal(parseTikTok(link), null, link);
+  assert.deepEqual(readWant({ tiktok: POST, video: ID }), { tiktok: POST });
+  assert.deepEqual(readWant({ video: ID, start: 0, end: 30 }), { video: ID, start: 0, end: 30 });
+  for (const tiktok of [null, 5, '', `${POST}\n`, 'vm/a/b', 'https://vm.tiktok.com/ZMabc12', '--exec']) assert.equal(readWant({ tiktok }), null);
 });

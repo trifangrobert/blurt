@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ADMIN_SUB, GOOGLE, PORTS, SECRET } from './site.ts';
+import { ADMIN_SUB, FETCHERS, GOOGLE, PORTS, SECRET } from './site.ts';
 
 const root = path.resolve(import.meta.dirname, '..'), build = path.join(root, '.e2e', 'site');
 const next = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
@@ -22,7 +22,7 @@ const env = {
   ...Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'CI'].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : []))),
   NEXT_TELEMETRY_DISABLED: '1',
   SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: GOOGLE.id, GOOGLE_CLIENT_SECRET: GOOGLE.secret, ADMIN_GOOGLE_ID: ADMIN_SUB,
-  FETCHER_URL: 'http://127.0.0.1:3098', FETCHER_SECRET: SECRET,
+  FETCHER_SECRET: SECRET,
 };
 copy(root, build, ['src', 'public', 'assets', 'package.json', 'next.config.ts', 'tsconfig.json']);
 const built = spawnSync(process.execPath, [next, 'build'], { cwd: build, env, encoding: 'utf8' });
@@ -34,13 +34,13 @@ const servers = Object.entries(PORTS).map(([suite, port]) => {
   copy(build, dir, ['.next', 'public', 'assets', 'package.json', 'next.config.ts']);
   return spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', String(port)], {
     cwd: dir, stdio: ['ignore', 'ignore', openSync(path.join(root, '.e2e', `${suite}.log`), 'w')],
-    env: { ...env, SITE_URL: `http://127.0.0.1:${port}`, NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
+    env: { ...env, FETCHER_URL: `http://127.0.0.1:${FETCHERS[suite]}`, SITE_URL: `http://127.0.0.1:${port}`, NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
   });
 });
-// Gets sounds from videos, with stand-ins for yt-dlp and YouTube's files.
-servers.push(spawn(process.execPath, [path.join(root, 'src', 'fetcher', 'server.ts')], {
-  stdio: ['ignore', 'ignore', openSync(path.join(root, '.e2e', 'fetcher.log'), 'w')],
-  env: { PATH: env.PATH, FETCHER_SECRET: SECRET, FETCHER_PORT: '3098', YT_DLP: path.join(import.meta.dirname, 'yt-dlp.mjs'), FFMPEG: createRequire(import.meta.url)('ffmpeg-static'), NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
+// Gets sounds from videos, with stand-ins for yt-dlp and YouTube's files. TikTok only needs the first.
+for (const port of new Set(Object.values(FETCHERS))) servers.push(spawn(process.execPath, [path.join(root, 'src', 'fetcher', 'server.ts')], {
+  stdio: ['ignore', 'ignore', openSync(path.join(root, '.e2e', `fetcher-${port}.log`), 'w')],
+  env: { PATH: env.PATH, FETCHER_SECRET: SECRET, FETCHER_PORT: String(port), YT_DLP: path.join(import.meta.dirname, 'yt-dlp.mjs'), FFMPEG: createRequire(import.meta.url)('ffmpeg-static'), NODE_OPTIONS: `--import ${pathToFileURL(path.join(import.meta.dirname, 'google.mjs'))}` },
 }));
 const end = (code) => { for (const s of servers) s.kill(); process.exit(code); };
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => end(0));
