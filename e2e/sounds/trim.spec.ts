@@ -142,3 +142,28 @@ test('the page fits phones and computers', async ({ page, people }) => {
     expect(save!.y).toBeGreaterThan(wave!.y + wave!.height);
   }
 });
+test('the gear is in the same place on every card', async ({ page, people }) => {
+  const who = await people.uploader(), fans = await Promise.all(Array.from({ length: 10 }, () => people.signedIn()));
+  const plain = await added(who, unique('No likes'));
+  const one = await added(await people.uploader(), unique('One like'));
+  expect((await who.put('/api/profile', { data: { name: unique('Me').slice(0, 30) } })).status()).toBe(204);
+  const ten = await added(who, unique('Ten likes'));
+  for (const [s, likes] of [[one, 1], [ten, 10]] as const) for (const fan of fans.slice(0, likes)) expect((await fan.put(`/api/likes/${s.id}`)).status()).toBe(204);
+  // `one` has no author, so its numbers are in the same row as the gear.
+  for (const s of [one, ten]) expect((await (await people.guest()).post('/api/count', { data: { id: s.id, kind: 'play' } })).status()).toBe(204);
+  await people.inBrowser(page, await people.admin());
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await expect(page.locator(`#sound-${one.id} .head .stats`)).toBeVisible();
+    const fromEdge = [];
+    for (const s of [plain, one, ten]) {
+      const card = page.locator(`#sound-${s.id}`), gear = card.getByRole('link', { name: `Edit ${s.title}` });
+      await expect(gear).toBeVisible();
+      const [a, b] = [await card.boundingBox(), await gear.boundingBox()];
+      fromEdge.push(Math.round(a!.x + a!.width - b!.x));
+    }
+    expect(new Set(fromEdge).size, `${width}: ${fromEdge}`).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
