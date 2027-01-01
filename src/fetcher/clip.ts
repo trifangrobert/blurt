@@ -8,7 +8,7 @@ import { findPart } from './sidx.ts';
 export class NoClip extends Error {}
 
 /** Gives back what the program printed. */
-function run(program: string, args: string[], timeoutMs: number): Promise<string> {
+export function run(program: string, args: string[], timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
     // Its own group, so the programs it starts stop with it. And none of our settings, which hold the secret.
     const p = spawn(program, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH, HOME: tmpdir(), TMPDIR: tmpdir() } as unknown as NodeJS.ProcessEnv });

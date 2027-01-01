@@ -32,7 +32,7 @@ export default async function UploadPage() {
         </div>
       )}
       {user && !canUpload(user.role) && <Access id={user.id} request={user.request} />}
-      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} tags={await listTags()} youtube={canClip()} />}
+      {user && canUpload(user.role) && <UploadForm author={await publicName(user)} tags={await listTags()} links={canClip()} />}
     </main>
   );
 }

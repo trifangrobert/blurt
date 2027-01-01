@@ -1,10 +1,11 @@
-// Gets parts of YouTube videos for the site. Runs on a computer at home, because YouTube
+// Gets sounds from YouTube and TikTok for the site. Runs on a computer at home, because YouTube
 // refuses most requests from data centers. Needs node 24, yt-dlp and ffmpeg, and no packages.
 import { createServer, type IncomingMessage } from 'node:http';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { clip, NoClip } from './clip.ts';
-import { readPart } from './part.ts';
+import { readWant } from './part.ts';
 import { MIN_SECRET, signedBy } from './sign.ts';
+import { tiktok } from './tiktok.ts';
 
 const SECRET = process.env.FETCHER_SECRET ?? '', PORT = Number(process.env.FETCHER_PORT ?? 8787), HOST = process.env.FETCHER_HOST ?? '127.0.0.1';
 // The site allows fewer. This holds even if someone else gets the secret.
@@ -35,8 +36,8 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'POST' || req.url !== '/clip') return fail(404);
     const body = await read(req), signature = req.headers['x-signature'];
     if (body === null || !signedBy(SECRET, body, req.headers['x-time'], signature) || repeated(signature as string)) return fail(401);
-    const part = readPart(JSON.parse(body));
-    if (!part) return fail(400);
+    const want = readWant(JSON.parse(body));
+    if (!want) return fail(400);
     if (busy) return fail(409);
     recent = recent.filter((t) => t > Date.now() - DAY_MS);
     if (recent.length >= A_DAY) return fail(429);
@@ -44,7 +45,7 @@ const server = createServer(async (req, res) => {
     busy = true;
     const began = Date.now();
     try {
-      const sound = await clip(part.video, part.start, part.end);
+      const sound = 'tiktok' in want ? await tiktok(want.tiktok) : await clip(want.video, want.start, want.end);
       res.writeHead(200, { 'Content-Type': 'audio/mp4', 'Content-Length': sound.length }).end(sound);
       console.log(`sent ${Math.round(sound.length / 1024)} KB after ${((Date.now() - began) / 1000).toFixed(1)} s`);
     } finally { busy = false; }

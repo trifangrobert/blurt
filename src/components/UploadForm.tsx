@@ -11,9 +11,10 @@ import { takeFile } from './handoff';
 import { RecordButton } from './RecordButton';
 import { TagPicker } from './TagPicker';
 import { durationOf, uploadSound, type Progress } from './upload';
-import { isClip, YouTubeClip } from './YouTubeClip';
+import { UploadIcon } from './icons';
+import { isClip, LinkClip } from './LinkClip';
 
-export function UploadForm({ author, tags, youtube }: { author: string | null; tags: Tag[]; youtube: boolean }) {
+export function UploadForm({ author, tags, links }: { author: string | null; tags: Tag[]; links: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(''), [added, setAdded] = useState<{ title: string; slug: string } | null>(null);
@@ -23,7 +24,7 @@ export function UploadForm({ author, tags, youtube }: { author: string | null; t
   const crop = useRef<Crop | null>(null), onCrop = useCallback((c: Crop | null) => { crop.current = c; }, []);
   // A recording takes the place of the picked file. A new take throws away one that is still running.
   const [recorded, setRecorded] = useState<File | null>(null), [recording, setRecording] = useState(false), [take, setTake] = useState(0), [getting, setGetting] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null), [name, setName] = useState('');
   const [title, setTitle] = useState(''), [chosen, setChosen] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null), cancelled = useRef(false);
@@ -68,8 +69,8 @@ export function UploadForm({ author, tags, youtube }: { author: string | null; t
   }
   // A mashup from the pads.
   useEffect(() => { const f = takeFile(); if (f) { setRecorded(f); setDirty(true); check(f); } }, []);
-  function startOver() { check(null); setRecorded(null); if (input.current) input.current.value = ''; setDirty(true); }
-  function clear() { form.current?.reset(); setRecorded(null); setRecording(false); setGetting(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setChosen([]); setProblem(''); }
+  function startOver() { check(null); setRecorded(null); if (input.current) input.current.value = ''; setName(''); setDirty(true); }
+  function clear() { form.current?.reset(); setName(''); setRecorded(null); setRecording(false); setGetting(false); setTake((n) => n + 1); setDirty(false); picked.current = null; crop.current = null; setPreview(null); setTitle(''); setChosen([]); setProblem(''); }
   // Cutting the connection would not reliably stop the server, or could stop it
   // before it cleans up. So let the upload finish, then remove it.
   function cancel() {
@@ -80,9 +81,14 @@ export function UploadForm({ author, tags, youtube }: { author: string | null; t
   return (
       <form className="panel" ref={form} onSubmit={upload} onChange={() => setDirty(true)}>
         <label>Title<input name="title" required maxLength={80} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB. You choose up to {MAX_SECONDS} seconds to keep.<input ref={input} name="file" type="file" disabled={busy || recording || getting} accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required={!recorded} aria-invalid={Boolean(problem)} onChange={(e) => { setRecorded(null); check(e.target.files?.[0] ?? null); }} /></label>
+        <div className="sources" role="group" aria-labelledby="source">
+        <p id="source">Your sound, up to {MAX_SECONDS} seconds. You can trim it.</p>
+        {/* The real file field lies over the whole box, so dropping a file and the browser's own messages work. */}
+        <label className="pick"><UploadIcon /><b>{name || 'Upload a file'}</b><small>{name ? 'Tap to choose another' : 'MP3, M4A, WAV, OGG, MP4 or MOV, up to 50 MB'}</small><input ref={input} name="file" type="file" disabled={busy || recording || getting} accept=".mp3,.m4a,.wav,.ogg,.opus,.mp4,.mov,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,video/mp4,video/quicktime" required={!recorded} aria-invalid={Boolean(problem)} onChange={(e) => { setRecorded(null); setName(e.target.files?.[0]?.name ?? ''); check(e.target.files?.[0] ?? null); }} /></label>
         <RecordButton key={take} again={recorded?.name === 'recording.wav'} disabled={busy || getting} onStart={() => { startOver(); setRecording(true); }} onEnd={() => setRecording(false)} onFile={(f) => { setRecorded(f); check(f); }} onProblem={setMessage} />
-        {youtube && <YouTubeClip key={`youtube-${take}`} clipped={isClip(recorded)} disabled={busy || recording} onStart={() => { startOver(); setGetting(true); }} onEnd={() => setGetting(false)} onFile={(f) => { setRecorded(f); check(f); }} onAgain={startOver} />}
+        {links && <div className="or" aria-hidden="true">or</div>}
+        {links && <LinkClip key={`link-${take}`} clipped={isClip(recorded)} disabled={busy || recording} onStart={() => { startOver(); setGetting(true); }} onEnd={() => setGetting(false)} onFile={(f) => { setRecorded(f); check(f); }} onAgain={startOver} />}
+        </div>
         {preview && <fieldset disabled={busy}><CropEditor key={`${preview.file.name}-${preview.file.lastModified}-${preview.file.size}`} file={preview.file} seconds={preview.seconds} clipped={isClip(preview.file)} title={title} author={author} onCrop={onCrop} /></fieldset>}
         <TagPicker tags={tags} value={chosen} disabled={busy} onChange={(ids) => { setChosen(ids); setDirty(true); }} />
         <div className="actions">
