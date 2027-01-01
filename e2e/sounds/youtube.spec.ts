@@ -25,7 +25,7 @@ async function player(page: Page, { error = false, length = 600 } = {}) {
     window.onYouTubeIframeAPIReady();` }));
 }
 const move = (page: Page, at: number) => page.evaluate((to) => { (window as unknown as { at: number }).at = to; }, at);
-const link = (page: Page) => page.getByLabel('Paste a YouTube or TikTok link'), typed = (page: Page) => page.getByLabel('Type the time where');
+const link = (page: Page) => page.getByLabel('Paste a YouTube, TikTok or Instagram link'), typed = (page: Page) => page.getByLabel('Type the time where');
 const clip = (page: Page) => page.getByRole('button', { name: /^Clip the/ });
 async function open(page: Page, who: Promise<APIRequestContext>, people: { inBrowser: (p: Page, w: APIRequestContext) => Promise<void> }) {
   await people.inBrowser(page, await who);
@@ -153,7 +153,7 @@ test('type the time when the video does not play here', async ({ page, people })
   await page.locator('[type=file]').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: toneFile({ seconds: 2, from: 440 }) });
   await expect(page.getByText('Choose the part to keep')).toBeVisible();
   await link(page).fill('https://vimeo.com/1');
-  await expect(page.getByText('That is not a link to a YouTube video or a TikTok.')).toBeVisible();
+  await expect(page.getByText('That is not a link to a YouTube video, a TikTok or a reel.')).toBeVisible();
 });
 test('a problem is shown, and Cancel stops waiting', async ({ page, people }) => {
   await player(page);
