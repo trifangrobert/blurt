@@ -1,5 +1,6 @@
 // Keeps the home page opening offline. Never touches media, range requests, admin or API calls.
-const CACHE = 'blurt-v1';
+// Code is only kept when its address changes with it, which is not so with `next dev`.
+const CACHE = 'blurt-v2';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.add('/'))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
@@ -12,7 +13,7 @@ self.addEventListener('fetch', (e) => {
     if (!isHome) { const hit = await cache.match(request); if (hit) return hit; }
     try {
       const res = await fetch(request);
-      if (res.ok) e.waitUntil(cache.put(isHome ? '/' : request, res.clone()));
+      if (res.ok && (isHome || res.headers.get('cache-control')?.includes('immutable'))) e.waitUntil(cache.put(isHome ? '/' : request, res.clone()));
       return res;
     } catch (err) {
       const hit = await cache.match(isHome ? '/' : request);
