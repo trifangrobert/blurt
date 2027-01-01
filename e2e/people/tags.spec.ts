@@ -170,10 +170,16 @@ test('choose tags while adding a sound', async ({ page, people }) => {
   const { toneFile } = await import('../tone.ts');
   await page.getByLabel('Title').fill(title);
   await page.locator('input[name=file]').setInputFiles({ name: 'a.wav', mimeType: 'audio/wav', buffer: toneFile({ seconds: 1, from: 400 }) });
-  await page.getByRole('button', { name, exact: true }).tap();
+  const fold = page.locator('summary', { hasText: 'Tags' }), tag = page.getByRole('button', { name, exact: true });
+  await expect(tag).toBeHidden();
+  await fold.tap();
+  await tag.tap();
+  await expect(fold.getByRole('img', { name })).toBeVisible();
   await page.getByRole('button', { name: 'Add sound' }).tap();
   await expect(page.getByText('Sound added.')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'false');
+  // Empty and folded again, for the next sound.
+  await expect(fold).toContainText('None');
+  await expect(tag).toBeHidden();
   await page.goto('/');
   await expect(page.locator('.card').filter({ hasText: title }).getByRole('button', { name: `Show only ${name}` })).toBeVisible();
 });

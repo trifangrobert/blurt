@@ -199,7 +199,7 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .tag-row { display: flex; gap: 4px; margin: -4px -16px 4px; padding: 4px 12px 8px; overflow-x: auto; scrollbar-width: none; } .tag-row::-webkit-scrollbar { display: none; }
 .tag-row button { flex: none; display: grid; justify-items: center; align-content: start; gap: 4px; width: 82px; padding: 7px 2px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; } .tag-row .sticker { height: 48px; }
 .tag-row button[aria-pressed=true] { background: var(--sunken); color: var(--text); } .tag-row button:focus-visible { outline-offset: -2px; }
-.tag-picker { display: flex; flex-wrap: wrap; gap: 8px; } .tag-picker legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 14px; } .rename .tag-picker { grid-column: 1 / -1; margin: 4px 0; }
+.tag-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-picker .chip { padding: 0 14px 0 8px; border-color: var(--line); } .tag-picker .chip img { height: 28px; max-width: 48px; object-fit: contain; } .tag-picker .chip[aria-pressed=true] { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 18%, var(--surface)); } .tag-picker .chip:disabled { opacity: .45; }
 .row > .sticker { width: 52px; } .tagged { display: flex; gap: 4px; margin-top: 4px; } .tagged .sticker { height: 24px; } .picker .hint { margin: 8px 0 0; }
 .choose { display: block; min-height: 44px; margin: -6px 0 -12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; text-decoration-color: var(--clay); text-underline-offset: 4px; }
@@ -211,11 +211,11 @@ dialog.pick:focus { outline: none; } dialog.pick div { gap: 12px; } dialog.pick 
 .edit-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 20px; }
 .edit-head .btn { gap: 6px; min-height: 44px; padding: 0 12px 0 18px; border-radius: 99px; } .edit-head svg { width: 18px; height: 18px; color: var(--clay); transition: transform .15s; }
 .edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .edit .panel { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0; }
-/* One row until opened: there can be many tags, and the sound matters more. */
-.edit .tags { display: block; padding: 0; } .tags summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 18px; border-radius: 22px; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; } .tags summary::-webkit-details-marker { display: none; }
+/* One row until opened: there can be many tags, and the sound matters more. On its own card when editing, a field when uploading. */
+.edit .tags { display: block; padding: 0; } .panel .tags { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); } .tags summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 18px; border-radius: 22px; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; } .tags summary::-webkit-details-marker { display: none; }
 .tags summary > svg { flex: none; color: var(--muted); transition: transform .2s; } .tags[open] summary > svg { transform: rotate(180deg); }
 .tags .none, .tags .picked { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 6px; color: var(--muted); font-size: 15px; } .tags .picked img { height: 30px; max-width: 52px; object-fit: contain; }
-.tags small { margin-left: 8px; color: var(--muted); font-size: 14px; } .tags .tag-picker { padding: 4px 18px 18px; } .tags legend { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.tags small { margin-left: 8px; color: var(--muted); font-size: 14px; } .tags .tag-picker { padding: 4px 18px 18px; } .panel .tags summary { min-height: 50px; padding: 8px 14px; border-radius: 14px; } .panel .tags .tag-picker { padding: 4px 14px 14px; }
 .edit label input { min-height: 56px; padding: 8px 16px; border-radius: 14px; font: 500 22px/1.2 var(--serif); letter-spacing: -.01em; transition: border-color .15s, box-shadow .15s; }
 .edit label input:focus { border-color: var(--clay); outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--clay) 20%, transparent); }
 .edit .player { margin-top: 0; }
