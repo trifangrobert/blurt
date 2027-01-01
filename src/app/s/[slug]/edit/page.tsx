@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { AccountHeader } from '@/components/AccountHeader';
+import { ProfileLink } from '@/components/AccountHeader';
 import { EditSound } from '@/components/EditSound';
+import { BackIcon, ShareIcon } from '@/components/icons';
 import { currentUser } from '@/lib/auth';
 import { editable, findSound } from '@/lib/catalog';
 import { signInUrl } from '@/lib/next';
@@ -19,7 +21,8 @@ export default async function EditPage({ params }: { params: Promise<{ slug: str
   if (!sound || (mine !== 'all' && !mine.includes(sound.id))) notFound();
   return (
     <main>
-      <AccountHeader title="Edit sound" back="/" backLabel="All sounds" profileName={await circleName(user)} />
+      <div className="topbar"><Link href="/" className="to-home"><BackIcon />All sounds</Link><ProfileLink name={await circleName(user)} /></div>
+      <header className="edit-head"><h1>Edit sound</h1><Link href={`/s/${sound.slug}`} className="btn">Open<ShareIcon /></Link></header>
       <EditSound sound={sound} tags={await listTags()} />
     </main>
   );
